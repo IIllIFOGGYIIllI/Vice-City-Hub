@@ -348,6 +348,17 @@ async function main(){
     }finally{await ctx.close();}
    }
   });
+  await runCase('Map workspace title stays compact and legible on mobile and desktop',async()=>{
+   for(const width of [320,375,1366]){
+    const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+    try{
+     const page=await ctx.newPage();await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,items:[{key:'title-test',name:'Test Landmark',category:'landmark',categoryName:'Landmarks',group:'Locations',x:0,y:0,source:'fixture',verification:'game_files'}]}}));await page.route('**/tiles/game/manifest.json*',r=>r.fulfill({status:503,body:'offline'}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());
+     await page.goto(BASE+'guide-collectible-map.html');await page.locator('#collect-map-frame').waitFor({state:'visible'});
+     const result=await page.locator('.atlas-page-title').evaluate(el=>{const b=el.getBoundingClientRect(),h=el.querySelector('h1'),t=h.getBoundingClientRect();return {height:b.height,width:b.width,inside:t.left>=b.left&&t.right<=b.right,icon:!!el.querySelector('.atlas-title-icon'),subtitle:getComputedStyle(el.querySelector('p')).display!=='none',pseudo:getComputedStyle(el,'::after').content};});
+     assert.ok(result.height<=78,'Heading exceeds compact height: '+result.height);assert.equal(result.inside,true);assert.equal(result.icon,true);assert.equal(result.subtitle,true);assert.equal(result.pseudo,'none');assert.equal(await page.locator('#collectible-map-title').textContent(),'Leonida Map');
+    }finally{await ctx.close();}
+   }
+  });
   await runCase('Atlas title case, multi-category filters and preference persistence',async()=>{
    const ctx=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});
    try{const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));

@@ -5,7 +5,7 @@
 [Open Vice City Hub](https://iillifoggyiilli.github.io/Vice-City-Hub/) · [Interactive Map](https://iillifoggyiilli.github.io/Vice-City-Hub/guide-collectible-map.html) · [Report an Issue](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/issues/new)
 
 ![Development Preview](https://img.shields.io/badge/status-development%20preview-ff1493)
-![Version](https://img.shields.io/badge/version-0.1.5-00ced1)
+![Version](https://img.shields.io/badge/version-0.1.6-00ced1)
 ![License](https://img.shields.io/badge/license-MIT-informational)
 [![Verify Vice City Hub](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml/badge.svg)](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml)
 
@@ -52,7 +52,7 @@ Install from the App Settings page in a supported browser. On iPhone or iPad, us
 
 ## Development status
 
-Current public version: **v0.1.5 — Development Preview**
+Current public version: **v0.1.6 — Development Preview**
 
 - v0.1.x — core reliability, accuracy and bug fixes.
 - v0.2.x onward — incremental functionality and refinement.
@@ -61,7 +61,11 @@ Current public version: **v0.1.5 — Development Preview**
 
 Historical version numbers predate the development reset; they are not stable-release milestones. [Archived development history](docs/archive/legacy-development-history.md) is retained for reference.
 
-### Latest development changes — v0.1.5
+### Latest development changes — v0.1.6
+
+- Compact responsive Leonida Map header with dedicated map icon, improved typography, subtle Vice City colours and a readable subtitle.
+
+### Previous development changes — v0.1.5
 
 - Source-backed marker guidance, compact access-note preview, all available alternate-source descriptions and nearby mapped landmark references with straight-line distances. Missing instructions remain explicitly unknown.
 
