@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'/'atlas'))
-from atlas_verification import review,apply_reviews
+from atlas_verification import review,apply_reviews,conflict_queue
 
 class VerificationTests(unittest.TestCase):
     def test_source_agreement_is_not_gameplay_confirmation(self):
@@ -30,3 +30,12 @@ class VerificationTests(unittest.TestCase):
         ev={'status':'confirmed','method':'gameplay_evidence','note':'Fixture','evidenceUrl':'https://example.com/evidence','reviewedAt':'2026-12-25','coordinates':[10,20]}
         for coords in ([float('nan'),20],[True,20],[20000,20]):
             with self.assertRaises(ValueError): review(p,{**ev,'coordinates':coords})
+
+    def test_conflict_queue_is_complete_and_sorted_without_coordinate_changes(self):
+        pins=[{'key':'a','name':'A','category':'garage','x':0,'y':0,'sourceComparisons':[{'id':'alt-a','x':60,'y':0,'distance':60,'matchMethod':'Name'}]},{'key':'b','name':'B','category':'race','x':10,'y':10,'sourceComparisons':[{'id':'alt-b','x':110,'y':10,'distance':100,'matchMethod':'Name'}]},{'key':'c','name':'C','category':'card','x':0,'y':0}]
+        apply_reviews(pins,{'schema':1,'records':{}})
+        result=conflict_queue(pins)
+        self.assertEqual([r['key'] for r in result],['b','a'])
+        self.assertEqual(result[0]['coordinates'],[10,10])
+        self.assertEqual(result[0]['comparisons'][0]['id'],'alt-b')
+        self.assertEqual(pins[1]['x'],10)

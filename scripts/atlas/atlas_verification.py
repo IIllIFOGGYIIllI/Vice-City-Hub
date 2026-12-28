@@ -52,3 +52,16 @@ def apply_reviews(items,ledger):
     if sum(counts.values())!=len(items):
         raise ValueError('Incomplete verification accounting')
     return {status:counts[status] for status in STATUSES}
+
+
+def conflict_queue(items):
+    """Machine-readable review worklist, never a coordinate correction."""
+    out=[]
+    for pin in items:
+        review=pin.get('verificationReview',{})
+        if review.get('status') not in ('conflicting','reported_incorrect'):
+            continue
+        refs=pin.get('sourceComparisons') or ([pin['comparison']] if pin.get('comparison') else [])
+        comparisons=[{k:r.get(k) for k in ('id','x','y','distance','source','matchMethod','description','hasReferenceScreenshot')} for r in refs]
+        out.append({'key':pin['key'],'name':pin['name'],'category':pin['category'],'coordinates':[pin['x'],pin['y']],'source':pin.get('source'),'status':review['status'],'maxDisagreement':review.get('maxDisagreement'),'comparisons':comparisons})
+    return sorted(out,key=lambda r:(-(r['maxDisagreement'] or 0),r['key']))

@@ -5,6 +5,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlparse
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'atlas'))
+from atlas_verification import conflict_queue
 root=Path(sys.argv[1])
 def load(path):
     return json.loads((root/path).read_text(encoding='utf-8'))
@@ -39,6 +41,15 @@ for r in reference:
 for r in items:
     if r.get('operationAliasFor'):
         require(r.get('communityCandidate') is True and r['operationAliasFor'] in actual_ops,'Invalid reviewed operation alias: '+r['key'])
+# The recorded source offsets must describe the actual stored coordinates.
+for r in items:
+    for ref in r.get('sourceComparisons') or ([r['comparison']] if r.get('comparison') else []):
+        require(all(isinstance(ref.get(k),(int,float)) and not isinstance(ref[k],bool) and math.isfinite(ref[k]) for k in ('x','y','distance')),'Invalid source comparison: '+r['key'])
+        require(abs(ref['distance']-math.hypot(r['x']-ref['x'],r['y']-ref['y']))<=0.51,'Source offset does not match coordinates: '+r['key'])
+queue=conflict_queue(items)
+require(len(queue)==actual_reviews.get('conflicting',0)+actual_reviews.get('reported_incorrect',0),'Conflict review queue incomplete')
+(root/'data/atlas/conflict-review.json').write_text(json.dumps({'schema':1,'snapshot':atlas['importedAt'],'note':'Source disagreements requiring review; no coordinates corrected.','records':queue},indent=2),encoding='utf-8')
+print('Coordinate review queue: '+json.dumps([{'key':r['key'],'name':r['name'],'category':r['category'],'distance':r['maxDisagreement']} for r in queue],ensure_ascii=False))
 cfg=load('data/knowledge-sources.json')
 catalogues={}
 for key,config in cfg['catalogues'].items():
