@@ -465,6 +465,18 @@ async function main(){
     await page.goto(BASE+'guide-collectible-map.html?pin=gtadb%3AL1823');await page.locator('#atlas-location-guide').waitFor({state:'visible'});assert.match(await page.locator('#atlas-details').textContent(),/-5033, 8893/);
    }finally{await ctx.close();}
   });
+  await runCase('Map checks are independent of completion and filter by current coordinate evidence',async()=>{
+   const ctx=await browser.newContext({viewport:{width:375,height:850},serviceWorkers:'block'});
+   try{
+    const page=await ctx.newPage();let items=[{key:'check-a',name:'Test Package',category:'hidden-packages',categoryName:'Hidden Packages',group:'Collectibles',x:10,y:20,source:'fixture',verification:'game_files'},{key:'check-b',name:'Other Package',category:'hidden-packages',categoryName:'Hidden Packages',group:'Collectibles',x:100,y:200,source:'fixture',verification:'game_files',verificationReview:{status:'conflicting'}}];
+    await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,importedAt:'test',items}}));await page.route('**/tiles/game/manifest.json*',r=>r.fulfill({status:503,body:'offline'}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());
+    await page.goto(BASE+'guide-collectible-map.html?pin=check-a');const form=page.locator('#atlas-evidence-form');await form.waitFor({state:'visible'});await form.locator('summary').click();await form.getByRole('textbox',{name:'Location observations'}).fill('Found beside the container.');await form.getByRole('button',{name:'Save Location Check'}).click();assert.match(await form.locator('summary').textContent(),/Found at Listed Position/);
+    assert.equal(await page.evaluate(()=>window.VCHMapProgress.read()['check-a']===true),false);assert.equal(await page.locator('#atlas-review-status').textContent(),'Needs Verification');
+    await page.locator('#atlas-control-panel').evaluate(e=>e.open=true);await page.locator('#atlas-filter-settings').evaluate(e=>e.open=true);await page.locator('#atlas-evidence-filter').selectOption('my_checks',{force:true});assert.match(await page.locator('#atlas-filter-summary').textContent(),/1 Locations/);assert.equal(await page.locator('#collect-map-list').getByText('Test Package').count(),1);
+    assert.equal(await page.evaluate(()=>{const a=window.VCHAtlasVerification,p={key:'check-a',x:11,y:20};return a.matches(p,'my_checks',a.read())}),false);
+    await page.goto(BASE+'guide-verification.html?local=1');await page.waitForFunction(()=>document.getElementById('verification-page').textContent.includes('1 Records'));assert.match(await page.locator('#verification-results').textContent(),/My local check: Found at Listed Position/);
+   }finally{await ctx.close();}
+  });
   await runCase('Map pin accuracy and coordinate correction details',async()=>{
    const ctx=await browser.newContext({viewport:{width:1366,height:850},serviceWorkers:'block'});
    try{
