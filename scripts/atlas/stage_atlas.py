@@ -10,7 +10,7 @@ import urllib.request
 from pathlib import Path
 from atlas_reconcile import reconcile
 from atlas_verification import apply_reviews
-from atlas_content import apply_operations
+from atlas_content import apply_operations, apply_site_guidance
 URL='https://gta6help.com/map/data/places.json'
 MIN=10000
 FALLBACK='https://raw.githubusercontent.com/clientswebynite-blip/gta6-leonida-data/main/data/map/places.csv'
@@ -73,6 +73,7 @@ def main():
         operation_reference=json.loads((Path(__file__).resolve().parents[2]/'data'/'atlas'/'operation-identities.json').read_text(encoding='utf-8'))
         audit['operationCoverage']=apply_operations(items,operation_reference,secondary['items'])
         ledger=json.loads((Path(__file__).resolve().parents[2]/'data'/'atlas'/'verification-ledger.json').read_text(encoding='utf-8'))
+        print('Site guidance records: '+str(apply_site_guidance(items)))
         verification_counts=apply_reviews(items,ledger)
         print('Atlas evidence classification: '+json.dumps(verification_counts,sort_keys=True))
         doc={'schema':1,'verificationSummary':verification_counts,'importedAt':datetime.datetime.now(datetime.timezone.utc).date().isoformat(),'source':URL,'snapshotSource':actual,'coverageAudit':audit,'attribution':'GTA6Help CC BY 4.0; GTAVIMap by jeanropke, Open GTA 6 Map by fbritoferreira CC BY 4.0; GTA VI Landmarks Data CC BY 4.0. Game artwork belongs to its owners.','items':items}
