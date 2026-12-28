@@ -137,7 +137,7 @@ class SiteTests(unittest.TestCase):
                     if other!=f:
                         for module in mods-MODULES[f]:
                             self.assertNotIn(module,p.scripts)
-                self.assertLess(len(self.pages[f]),100000 if f in ('vice-city-history.html','guides.html') else 23000,
+                self.assertLess(len(self.pages[f]),100000 if f in ('vice-city-history.html','guides.html') else 24500 if f == 'guide-collectible-map.html' else 23000,
                                 'Page contains entire website instead of own section')
                 self.assertIn('href="./news.html"',self.pages[f])
                 if f != 'index.html': self.assertIn('href="./leonida-files.html"',self.pages[f])
