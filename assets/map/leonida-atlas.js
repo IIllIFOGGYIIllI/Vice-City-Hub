@@ -49,14 +49,24 @@ function visibleGroups(index,left,top,right,bottom){
  const result=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(const g of cells.get(x+','+y)||[])if(g.x>=left&&g.x<=right&&g.y>=top&&g.y<=bottom)result.push(g);
  return result;
 }
+// At close zoom expand small overlapping clusters into individual screen-space
+// markers. Coordinates remain unchanged; each displaced icon has a leader line.
+const DETAIL_ZOOM=64,EXPAND_LIMIT=12;
+function separateGroup(group,zoom,project){
+ const center=project(group);
+ if(zoom<DETAIL_ZOOM||group.items.length<2||group.items.length>EXPAND_LIMIT)return [{items:group.items,x:center.x,y:center.y}];
+ const items=[...group.items].sort((a,b)=>a.key.localeCompare(b.key)),n=items.length;
+ const radius=Math.max(28,18/Math.sin(Math.PI/n));
+ return items.map((r,i)=>{const angle=-Math.PI/2+2*Math.PI*i/n,anchor=project(point(r));return {items:[r],x:center.x+radius*Math.cos(angle),y:center.y+radius*Math.sin(angle),anchor};});
+}
 function stableGroups(mode,focused){
  const band=Math.floor(Math.log2(scale)*4);
  if(!clusterCache||clusterCache.records!==filtered||clusterCache.band!==band||clusterCache.mode!==mode||clusterCache.focused!==focused)
   clusterCache={records:filtered,band,mode,focused,index:indexGroups(buildGroups(filtered,scale,mode,focused))};
- const margin=24/scale,a=world(0,0),b=world(w,h);return visibleGroups(clusterCache.index,a.x-margin,a.y-margin,b.x+margin,b.y+margin);
+ const margin=(scale>=DETAIL_ZOOM?100:24)/scale,a=world(0,0),b=world(w,h);return visibleGroups(clusterCache.index,a.x-margin,a.y-margin,b.x+margin,b.y+margin);
 }
 // Expose the pure grouping calculation for browser regression checks.
-window.VCHAtlasGrouping=Object.freeze({build:buildGroups,index:indexGroups,visible:visibleGroups});
+window.VCHAtlasGrouping=Object.freeze({build:buildGroups,index:indexGroups,visible:visibleGroups,separate:separateGroup});
 function draw(){if(frame.hidden||locked())return;ctx.setTransform(dpr,0,0,dpr,0,0);const style=$('atlas-style').value;ctx.fillStyle=style==='colour'?colourOcean:'#152338';ctx.fillRect(0,0,w,h);const z=clamp(Math.ceil(Math.log2(scale)),0,style==='colour'?5:5),count=4*2**z,step=256/2**z,a=world(0,0),b=world(w,h);let ready=0,pending=0,failed=0;
 for(let y=Math.max(0,Math.floor(a.y/step));y<=Math.min(count-1,Math.floor(b.y/step));y++)for(let x=Math.max(0,Math.floor(a.x/step));x<=Math.min(count-1,Math.floor(b.x/step));x++){const p=screen({x:x*step,y:y*step}),t=tile(style,z,x,y);if(t.state==='ready'){ctx.drawImage(t.image,p.x,p.y,step*scale+.5,step*scale+.5);ready++;}else{if(t.state==='failed')failed++;else pending++;ctx.fillStyle=style==='colour'?colourOcean:'#1c2d42';ctx.fillRect(p.x,p.y,step*scale+.5,step*scale+.5);if(z>0){const parent=tile(style,z-1,Math.floor(x/2),Math.floor(y/2));if(parent.state==='ready'){const q=parent.image.naturalWidth/2;ctx.drawImage(parent.image,(x%2)*q,(y%2)*q,q,q,p.x,p.y,step*scale+.5,step*scale+.5);}}}}
 if(style==='colour')maskColourLegend();
@@ -69,14 +79,17 @@ function putLabel(name,x,y,priority=false){if(!name||x<8||y<8||x>w-8||y>h-8)retu
 let labels=0;
 if(showNames){const max=scale<2?Math.max(5,Math.floor(w*h/26000)):Math.max(7,Math.floor(w*h/16000));for(const r of areaLabels){if(labels>=max)break;if(scale<1.1&&r.count<8)continue;const p=screen(r);if(putLabel(r.name,p.x,p.y,true))labels++;}}
 const overview=mode==='smart'&&!focused&&scale<1.5;
-clusters=[];let represented=0,grouped=0;
+clusters=[];let represented=0,grouped=0,expanded=0;
 if(mode!=='none'&&!overview){
- for(const g of stableGroups(mode,focused)){
-  const p=screen(g),n=g.items.length;
+ const displayGroups=stableGroups(mode,focused).flatMap(g=>separateGroup(g,scale,screen));
+ // Leader lines are drawn first so they cannot obscure adjacent marker icons.
+ for(const g of displayGroups){if(!g.anchor)continue;ctx.save();ctx.strokeStyle='#ffffffb0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(g.anchor.x,g.anchor.y);ctx.lineTo(g.x,g.y);ctx.stroke();ctx.beginPath();ctx.arc(g.anchor.x,g.anchor.y,2,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.restore();}
+ for(const g of displayGroups){
+  const p=g,n=g.items.length;
   const rad=n>1?Math.min(23,13+Math.log2(n)*1.6):10;
   if(p.x<-rad||p.x>w+rad||p.y<-rad||p.y>h+rad)continue;
   const foundCount=g.items.reduce((sum,r)=>sum+Number(found[r.key]===true),0),allFound=foundCount===n;
-  const c={x:p.x,y:p.y,items:g.items,radius:rad,allFound};clusters.push(c);represented+=n;
+  const c={x:p.x,y:p.y,items:g.items,radius:rad,allFound};clusters.push(c);represented+=n;if(g.anchor){expanded++;if(selected?.key===g.items[0].key){ctx.beginPath();ctx.arc(p.x,p.y,16,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}}
   if(n===1&&icons){icons.draw(ctx,g.items[0],p.x,p.y,colours[g.items[0].layer]||'#45e5e7',allFound);occupied.push({x:p.x-12,y:p.y-12,w:24,h:24});continue;}
   if(n>1){
    grouped++;
@@ -95,8 +108,8 @@ if(selected&&compareVisible){const c=comparison(selected);if(c){const a=screen(p
 drawRoute();
 // Draw labels last so markers cannot obscure the text.
 for(const l of labelQueue){ctx.font=l.font;ctx.textBaseline='middle';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle='#10192bf5';ctx.strokeText(l.text,l.x,l.y);ctx.fillStyle=l.priority?'#fff7dd':'#f1f6fa';ctx.fillText(l.text,l.x,l.y);}
-const view=$('atlas-view-status');view.textContent=mode==='none'?'Map Only · Pins Hidden':overview?'Overview · Zoom In Or Choose A Category':clusters.length.toLocaleString()+' Markers · '+grouped+' Groups · '+represented.toLocaleString()+' Locations In View';
-view.dataset.groups=String(grouped);view.dataset.markers=String(clusters.length);view.dataset.labels=String(labels);view.dataset.represented=String(represented);
+const view=$('atlas-view-status');view.textContent=mode==='none'?'Map Only · Pins Hidden':overview?'Overview · Zoom In Or Choose A Category':clusters.length.toLocaleString()+' Markers · '+grouped+' Groups · '+represented.toLocaleString()+' Locations In View'+(expanded?' · '+expanded+' Separated Pins':'');
+view.dataset.expanded=String(expanded);view.dataset.groups=String(grouped);view.dataset.markers=String(clusters.length);view.dataset.labels=String(labels);view.dataset.represented=String(represented);
 }
 const layerNames={collectibles:'Collectibles',locations:'Locations',vehicles:'Vehicles',weapons:'Weapons',challenges:'Challenges'};
 const colours={collectibles:'#dc7dff',locations:'#45e5e7',vehicles:'#ffac61',weapons:'#ff66ba',challenges:'#ffdb6f'};

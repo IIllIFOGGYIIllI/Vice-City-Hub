@@ -330,6 +330,24 @@ async function main(){
     await page.locator('#atlas-cluster-zoom').click();assert.equal(await page.locator('#atlas-cluster').isVisible(),false);
    }finally{await ctx.close();}
   });
+  await runCase('Maximum zoom separates overlapping locations without shifting saved coordinates',async()=>{
+   for(const width of [375,1366]){
+    const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+    try{
+     const page=await ctx.newPage(),items=[{key:'same-a',name:'Freedom Raft A',x:-10728,y:-6009},{key:'same-b',name:'Freedom Raft B',x:-10728,y:-6009},{key:'near-c',name:'Nearby Object',x:-10727,y:-6008}].map(r=>({...r,category:'fixture-overlap',categoryName:'Overlapping Locations',group:'Collectibles',source:'fixture',verification:'game_files'}));
+     await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,importedAt:'test',items}}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());await page.route('https://gta6.fbritoferreira.com/tiles/**',r=>r.abort());
+     await page.addInitScript(()=>localStorage.setItem('vc-leonida-atlas-prefs-v1',JSON.stringify({cx:(-10728+16384)/32,cy:(16384+6009)/32,scale:128,category:'fixture-overlap',density:'all'})));
+     await page.goto(BASE+'guide-collectible-map.html');await page.locator('#collect-map-frame').waitFor({state:'visible'});
+     await page.waitForFunction(()=>document.querySelector('#atlas-view-status').dataset.expanded==='3');
+     assert.equal(await page.locator('#atlas-view-status').getAttribute('data-groups'),'0');
+     const target=await page.evaluate(records=>{const a=window.VCHAtlasGrouping,b=document.querySelector('#collect-map-canvas').getBoundingClientRect(),cx=(-10728+16384)/32,cy=(16384+6009)/32,project=p=>({x:(p.x-cx)*128+b.width/2,y:(p.y-cy)*128+b.height/2}),group=a.build(records,128,'all',true)[0],pins=a.separate(group,128,project);return {pin:pins.find(p=>p.items[0].key==='same-b'),count:pins.length,unique:new Set(pins.map(p=>p.x+','+p.y)).size,low:a.separate(group,2,project).length};},items);
+     assert.equal(target.count,3);assert.equal(target.unique,3);assert.equal(target.low,1);
+     await page.locator('#collect-map-canvas').click({position:{x:target.pin.x,y:target.pin.y}});
+     assert.match(await page.locator('#collect-map-selected').textContent(),/Freedom Raft B/);assert.match(await page.locator('#atlas-details').textContent(),/-10728, -6009/);
+     await page.locator('#atlas-found').click();const found=await page.evaluate(()=>window.VCHMapProgress.read());assert.equal(found['same-b'],true);assert.notEqual(found['same-a'],true);
+    }finally{await ctx.close();}
+   }
+  });
   await runCase('Atlas title case, multi-category filters and preference persistence',async()=>{
    const ctx=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});
    try{const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
