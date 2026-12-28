@@ -1,5 +1,5 @@
-/* Vice City Hub · PWA v0.1.3 · Multi-page archive, approved material and offline fallback */
-const CACHE='vice-city-hub-v63';
+/* Vice City Hub · PWA v0.1.4 · Multi-page archive, approved material and offline fallback */
+const CACHE='vice-city-hub-v64';
 const CORE=[
   "./",
   "./index.html",
@@ -230,6 +230,10 @@ self.addEventListener('fetch',event=>{
       new Response('{"articles":[]}',{headers:{'Content-Type':'application/json'}})));
     return;
   }
+
+  // Large map tile pyramids use the browser HTTP cache rather than
+  // unbounded service-worker storage. Never precache the entire map.
+  if(url.pathname.includes('/tiles/game/'))return;
 
   // Versioned assets are cache-first for quick repeat launches. Changes
   // always get a new URL version and cache namespace.

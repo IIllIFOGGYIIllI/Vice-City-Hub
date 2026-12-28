@@ -101,6 +101,8 @@ jobs:
           python3 scripts/media/stage_official_posters.py dist
           python3 scripts/media/stage_companion_fonts.py dist
           touch dist/.nojekyll
+      - name: Stage licensed post-release game map tiles
+        run: python3 scripts/media/stage_game_tiles.py dist
       - name: Restore last successful licensed knowledge snapshot
         uses: actions/cache@v5
         with:

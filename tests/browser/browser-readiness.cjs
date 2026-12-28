@@ -362,12 +362,28 @@ async function main(){
     await page.locator('#atlas-reset-filters').click();assert.match(await page.locator('#atlas-results-summary').textContent(),/3 Locations/);assert.deepEqual(errors,[]);
    }finally{await ctx.close();}
   });
+  await runCase('Game map uses same coordinate tile pyramid and falls back if unavailable',async()=>{
+   const ctx=await browser.newContext({viewport:{width:1366,height:850},serviceWorkers:'block'});
+   try{
+    const page=await ctx.newPage(),requests=[];
+    const item={key:'wreck',name:'Wreck Fixture',x:-10728,y:-6009,category:'wrecks',categoryName:'Wrecks',group:'Locations',source:'fixture',verification:'game_files'};
+    await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,importedAt:'test',items:[item]}}));
+    const levels=Array.from({length:7},(_,z)=>{const n=4*2**z;const x=Math.floor((item.x+16384)/32768*n),y=Math.floor((16384-item.y)/32768*n);return [y*n+x];});
+    await page.route('**/tiles/game/manifest.json*',r=>r.fulfill({json:{schema:1,revision:'3e7fac70f7cfef612d5958ba2253133e60095e26',tileSize:256,maxZoom:6,levels}}));
+    await page.route('**/tiles/game/**/*.jpg*',r=>{requests.push(r.request().url());return r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64')});});
+    await page.addInitScript(()=>localStorage.setItem('vc-leonida-atlas-prefs-v1',JSON.stringify({style:'colour',cx:(-10728+16384)/32,cy:(16384+6009)/32,scale:128,density:'all'})));
+    await page.goto(BASE+'guide-collectible-map.html?pin=wreck');await page.locator('#collect-map-frame').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('#atlas-tile-status').textContent.includes('Game Map · GTADB'));
+    assert.equal(await page.locator('#atlas-style').inputValue(),'game');assert.ok(requests.some(u=>u.includes('/tiles/game/6/6,174,44.jpg'))||requests.some(u=>u.includes('/tiles/game/6/6,174,44.jpg'.replaceAll(',','%2C'))));
+    assert.match(await page.locator('#atlas-details').textContent(),/-10728, -6009/);
+    await page.unroute('**/tiles/game/manifest.json*');await page.route('**/tiles/game/manifest.json*',r=>r.fulfill({status:503,body:'unavailable'}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());await page.reload();await page.waitForFunction(()=>document.querySelector('#atlas-tile-status').textContent.includes('community fallback'));assert.match(await page.locator('#atlas-details').textContent(),/-10728, -6009/);
+   }finally{await ctx.close();}
+  });
   await runCase('Atlas colour layer and semantic icons',async()=>{
    const ctx=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});
    try{const page=await ctx.newPage();const requested=[];page.on('request',r=>requested.push(r.url()));
     const items=[{key:'a',name:'Flamingo 1',group:'Collectibles',category:'cocaine-flamingos',categoryName:'Cocaine Flamingos',area:'Vice City',x:-3500,y:1000,source:'fixture',verification:'game_files'},{key:'b',name:'Fuel Stop',group:'Cars and travel',category:'gas-stations',categoryName:'Gas Stations',area:'Vice City',x:-3400,y:1100,source:'fixture',verification:'game_files'}];
     await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,importedAt:'2026-12-19',items}}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());await page.route('https://gta6.fbritoferreira.com/tiles/**',r=>r.abort());
-    await page.goto(BASE+'guide-collectible-map.html');await page.locator('#collect-map-frame').waitFor({state:'visible'});await page.locator('#atlas-control-panel').evaluate(e=>e.open=true);assert.equal(await page.locator('#atlas-style').inputValue(),'colour');await page.waitForFunction(()=>document.getElementById('atlas-scale-label').textContent.length>0);assert.ok(requested.some(u=>u.includes('yanis,18')||u.includes('yanis%2C18')));
+    await page.goto(BASE+'guide-collectible-map.html');await page.locator('#collect-map-frame').waitFor({state:'visible'});await page.locator('#atlas-control-panel').evaluate(e=>e.open=true);assert.equal(await page.locator('#atlas-style').inputValue(),'game');await page.locator('#atlas-filter-settings').evaluate(e=>e.open=true);await page.locator('#atlas-style').selectOption('colour');await page.waitForFunction(()=>document.getElementById('atlas-scale-label').textContent.length>0);assert.ok(requested.some(u=>u.includes('yanis,18')||u.includes('yanis%2C18')));
     assert.deepEqual(await page.evaluate(items=>items.map(x=>window.VCHAtlasIcons.type(x)),items),['flamingo','fuel']);assert.equal(await page.locator('#collect-map-list .atlas-type-icon').count(),2);
     await page.locator('#atlas-filter-settings').evaluate(e=>e.open=true);await page.locator('#atlas-style').selectOption('day');await page.waitForFunction(()=>document.getElementById('atlas-style').value==='day');
    }finally{await ctx.close();}
