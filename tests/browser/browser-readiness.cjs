@@ -454,6 +454,17 @@ async function main(){
     }finally{await ctx.close();}
    }
   });
+  await runCase('Unconfirmed real-world references are opt-in and preserve existing pin links',async()=>{
+   const ctx=await browser.newContext({viewport:{width:375,height:850},serviceWorkers:'block'});
+   try{
+    const page=await ctx.newPage(),items=[{key:'gtadb:L1823',name:'Unnamed Building',category:'landmark-real',categoryName:'Real-life places',group:'Landmarks',x:-5033,y:8893,source:'gtadb',verification:'external_dataset',realPlace:'Alligator Point, Florida'},{key:'game:pickup',name:'Pickup',category:'hidden-packages',categoryName:'Hidden Packages',group:'Collectibles',x:-5053,y:8902,source:'fixture',verification:'game_files'}];
+    await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,importedAt:'test',items}}));await page.route('**/tiles/game/manifest.json*',r=>r.fulfill({status:503,body:'offline'}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());
+    await page.goto(BASE+'guide-collectible-map.html');await page.locator('#collect-map-frame').waitFor({state:'visible'});assert.match(await page.locator('#atlas-filter-summary').textContent(),/1 Locations.*references hidden/);assert.equal(await page.locator('#collect-map-list').getByText('Unnamed Building').count(),0);
+    await page.locator('#atlas-control-panel').evaluate(e=>e.open=true);await page.locator('#atlas-filter-settings').evaluate(e=>e.open=true);await page.locator('#atlas-reference-places').check();assert.match(await page.locator('#atlas-filter-summary').textContent(),/2 Locations/);
+    await page.locator('#collect-map-list').getByRole('button',{name:/Unnamed Building/}).click();assert.match(await page.locator('#atlas-location-guide').textContent(),/Alligator Point/);assert.match(await page.locator('#atlas-location-guide').textContent(),/could not find/);assert.match(await page.locator('#atlas-confidence').textContent(),/unconfirmed/);
+    await page.goto(BASE+'guide-collectible-map.html?pin=gtadb%3AL1823');await page.locator('#atlas-location-guide').waitFor({state:'visible'});assert.match(await page.locator('#atlas-details').textContent(),/-5033, 8893/);
+   }finally{await ctx.close();}
+  });
   await runCase('Map pin accuracy and coordinate correction details',async()=>{
    const ctx=await browser.newContext({viewport:{width:1366,height:850},serviceWorkers:'block'});
    try{
