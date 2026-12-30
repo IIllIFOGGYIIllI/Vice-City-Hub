@@ -5,7 +5,7 @@
 [Open Vice City Hub](https://iillifoggyiilli.github.io/Vice-City-Hub/) · [Interactive Map](https://iillifoggyiilli.github.io/Vice-City-Hub/guide-collectible-map.html) · [Report an Issue](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/issues/new)
 
 ![Development Preview](https://img.shields.io/badge/status-development%20preview-ff1493)
-![Version](https://img.shields.io/badge/version-0.2.7-00ced1)
+![Version](https://img.shields.io/badge/version-0.2.8-00ced1)
 ![License](https://img.shields.io/badge/license-MIT-informational)
 [![Verify Vice City Hub](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml/badge.svg)](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml)
 
@@ -52,7 +52,7 @@ Install from the App Settings page in a supported browser. On iPhone or iPad, us
 
 ## Development status
 
-Current public version: **v0.2.7 — Development Preview**
+Current public version: **v0.2.8 — Development Preview**
 
 - v0.1.x — core reliability, accuracy and bug fixes.
 - v0.2.x onward — incremental functionality and refinement.
@@ -61,7 +61,11 @@ Current public version: **v0.2.7 — Development Preview**
 
 Historical version numbers predate the development reset; they are not stable-release milestones. [Archived development history](docs/archive/legacy-development-history.md) is retained for reference.
 
-### Latest development changes — v0.2.7
+### Latest development changes — v0.2.8
+
+- Complete backups now include private location checks and saved preferences; restore reports as whole records and preserve unrelated data. Cloud snapshot and account metadata writes roll back together on storage errors. Offline query-string links recover their cached page instead of silently opening the home page. No Firebase configuration or rules changes.
+
+### Previous development changes — v0.2.7
 
 - Shared eligible identity coverage for collection tables and completion estimates. Count exact-coordinate duplicates once per category, retain reviewed operation/card aliases, and exclude unreviewed community reports and explicitly optional or edition-exclusive records. Display extra reports separately; preserve raw map marks and manual totals. Map counts remain estimates, not game-save verification.
 

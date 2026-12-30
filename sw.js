@@ -1,5 +1,5 @@
-/* Vice City Hub · PWA v0.2.7 · Multi-page archive, approved material and offline fallback */
-const CACHE='vice-city-hub-v77';
+/* Vice City Hub · PWA v0.2.8 · Multi-page archive, approved material and offline fallback */
+const CACHE='vice-city-hub-v78';
 const CORE=[
   "./",
   "./index.html",
@@ -81,8 +81,8 @@ const CORE=[
   "./assets/leonida-atlas.js?v=7.7.0",
   "./assets/atlas-selectors.js?v=6.2.0",
   "./assets/player-progress.js?v=6.3.0",
-  "./assets/cloud-core.mjs?v=0.2.0",
-  "./assets/cloud-sync.mjs?v=0.2.0",
+  "./assets/cloud-core.mjs?v=0.2.8",
+  "./assets/cloud-sync.mjs?v=0.2.8",
   "./assets/cloud-account.css?v=6.7.1",
   "./assets/cloud-config.json",
   "./assets/player-progress.css?v=5.8.0",
@@ -190,16 +190,17 @@ self.addEventListener('fetch',event=>{
   // simply because they already have a cached copy.
   if(request.mode==='navigate'){
     event.respondWith((async()=>{
+      const fallback=async()=>{const cache=await caches.open(CACHE);return (await cache.match(request))||(await cache.match(request,{ignoreSearch:true}))||new Response('Vice City Hub: This page is not available offline. Reconnect and reload.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});};
       try{
         const response=await fetch(request,{cache:'no-store'});
         if(response.ok){
           const copy=response.clone();
           event.waitUntil(caches.open(CACHE).then(c=>c.put(request,copy)));
         }
+        if(response.status>=500)return fallback();
         return response;
       }catch{
-        return (await caches.match(request)) ||
-          (await caches.match('./index.html')) || Response.error();
+        return fallback();
       }
     })());
     return;

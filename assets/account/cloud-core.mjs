@@ -9,9 +9,17 @@ export function capture(storage){const out={};for(const k of STORES){try{const v
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // Recursively preserve unrelated concurrent changes. Missing keys are explicit deletions
 // only when present in the previous confirmed snapshot. Arrays are atomic.
-export function diff(base,local,path=[]){if(eq(base,local))return [];if((path.length===1&&path[0]==='vch-profile-photo-v1')||(path.length===2&&path[0]===EVIDENCE))return [{path,remove:local===undefined,...(local===undefined?{}:{value:local})}];if(object(local)&&(object(base)||base===undefined)){const a=base||{},keys=new Set([...Object.keys(a),...Object.keys(local)]);return [...keys].filter(safe).flatMap(k=>diff(a[k],local[k],[...path,k]));}return [{path,remove:local===undefined,...(local===undefined?{}:{value:local})}];}
+export function diff(base,local,path=[]){if(eq(base,local))return [];if(path.length===1&&path[0]===EVIDENCE&&object(base)&&local===undefined)return Object.keys(base).filter(safe).flatMap(k=>diff(base[k],undefined,[...path,k]));if((path.length===1&&path[0]==='vch-profile-photo-v1')||(path.length===2&&path[0]===EVIDENCE))return [{path,remove:local===undefined,...(local===undefined?{}:{value:local})}];if(object(local)&&(object(base)||base===undefined)){const a=base||{},keys=new Set([...Object.keys(a),...Object.keys(local)]);return [...keys].filter(safe).flatMap(k=>diff(a[k],local[k],[...path,k]));}return [{path,remove:local===undefined,...(local===undefined?{}:{value:local})}];}
 export function apply(remote,ops){const result=structuredClone(remote);for(const op of ops){if(!op.path.length)throw Error('Invalid root operation');let at=result;for(const k of op.path.slice(0,-1)){if(!safe(k))throw Error('Invalid field');if(!object(at[k]))at[k]={};at=at[k];}const key=op.path.at(-1);if(!safe(key))throw Error('Invalid field');if(op.remove)delete at[key];else at[key]=structuredClone(op.value);}return sanitize(result);}
 export function serialize(data){const payload=JSON.stringify(sanitize(data));if(new TextEncoder().encode(payload).length>700000)throw Error('Progress exceeds cloud capacity; export a local backup');return payload;}
 export function parse(payload){return sanitize(JSON.parse(payload));}
 export function readJSON(storage,key,fallback={}){try{return JSON.parse(storage.getItem(key)||'null')??fallback;}catch{return fallback;}}
-export function writeSnapshot(storage,data){data=sanitize(data);for(const k of STORES){if(Object.hasOwn(data,k))storage.setItem(k,JSON.stringify(data[k]));else storage.removeItem(k);}}
+// Pre-serialize all writes; restore the prior values if a storage operation fails.
+export function writeSnapshot(storage,data,metadata=[]){
+ data=sanitize(data);
+ const changes=STORES.map(k=>[k,Object.hasOwn(data,k)?JSON.stringify(data[k]):null]).concat(metadata);
+ const prior=changes.map(([k,v])=>[k,storage.getItem(k),v]).filter(([,old,v])=>old!==v);
+ const done=[];
+ try{for(const [k,old,v] of prior){if(v===null)storage.removeItem(k);else storage.setItem(k,v);done.push([k,old]);}}
+ catch(error){let rollbackFailed=false;for(const [k,old] of done.reverse()){try{if(old===null)storage.removeItem(k);else storage.setItem(k,old);}catch{rollbackFailed=true;}}if(rollbackFailed)throw Error('Local storage rollback incomplete. Export progress before retrying.');throw error;}
+}

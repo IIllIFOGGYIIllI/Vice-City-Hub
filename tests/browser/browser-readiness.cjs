@@ -457,6 +457,12 @@ async function main(){
    await page.goto(BASE+'guide-collectible-map.html?quest=no-flushers');await page.locator('#collect-map-frame').waitFor({state:'visible'});await page.locator('#atlas-control-panel').evaluate(e=>e.open=true);assert.match(await page.locator('#atlas-results-summary').textContent(),/16 Locations/);assert.equal(await page.locator('#atlas-no-flushers').count(),0);assert.equal(await page.evaluate(r=>window.VCHAtlasIcons.type(r),items[0]),'noflusher');await page.locator('#atlas-reset-filters').click();assert.match(await page.locator('#atlas-results-summary').textContent(),/17 Locations/);assert.deepEqual(errors,[]);
    }finally{await ctx.close();}
   });
+  await runCase('Complete evidence backup restores whole observations on dedicated backup page',async()=>{
+    const ctx=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});
+    try{const page=await ctx.newPage();await page.route('**/assets/cloud-config.json',r=>r.fulfill({json:{enabled:false}}));await page.goto(BASE+'guide-backups.html');await page.locator('#player-backup-export').waitFor({state:'visible'});
+     const result=await page.evaluate(()=>{const p=window.VCHPlayerProgress,k='vch-location-review-reports-v1',report=(key,x,note)=>({key,name:key,category:'card',coordinates:[x,20],kind:'found',note,evidence:'',reportedAt:'2026-12-31T00:00:00Z'});localStorage.setItem(k,JSON.stringify({a:{...report('a',10,'old'),stale:'old field'},b:report('b',30,'keep')}));const backup=p.snapshot();p.restore({schema:2,app:'Vice City Hub',stores:{[k]:{a:report('a',99,'new')}}});let rejected=false;try{p.restore({schema:2,app:'Vice City Hub',stores:{[k]:{a:{key:'a',coordinates:[99]}}}});}catch{rejected=true;}return {before:backup.stores[k],after:p.snapshot().stores[k],rejected};});assert.equal(result.before.a.note,'old');assert.deepEqual(result.after.a.coordinates,[99,20]);assert.equal(result.after.a.stale,undefined);assert.equal(result.after.b.note,'keep');assert.equal(result.rejected,true);
+    }finally{await ctx.close();}
+  });
   await runCase('Unified progress preserves map identities and restores old and complete backups',async()=>{
    const ctx=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});
    try{const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -1186,6 +1192,8 @@ async function main(){
      assert.equal(await page.locator(route==='vice-city-history.html'?'#vh-title':'.page-lead h1').isVisible(),true);
     }
     assert.equal(await page.locator('[data-vh-year="2002"]').count(),1);
+    const deep=await page.goto(BASE+'guide-backups.html?source=offline',{waitUntil:'domcontentloaded'});assert.ok(deep?.ok());assert.equal(await page.locator('#workspace-title').textContent(),'Progress Backups');
+    const missing=await page.goto(BASE+'missing-offline-route.html',{waitUntil:'domcontentloaded'});assert.equal(missing.status(),503);assert.match(await page.locator('body').textContent(),/not available offline/);
    }finally{await ctx.close();}
   });
  }finally{

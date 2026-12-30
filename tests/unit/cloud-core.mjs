@@ -37,3 +37,12 @@ assert.deepEqual(apply(edesk,diff(ebase,{...ebase,[EVIDENCE]:{}}))[EVIDENCE],{b:
 assert.deepEqual(apply(desktop,diff(base,ebase))[EVIDENCE],{a:ra});
 writeSnapshot(fake,ebase);assert.deepEqual(capture(fake),ebase);writeSnapshot(fake,desktop);assert.equal(fake.getItem(EVIDENCE),null);writeSnapshot(fake,ebase);assert.deepEqual(parse(serialize(capture(fake))),ebase);
 console.log('Evidence atomic merge, concurrent checks, upgrade, account isolation and roundtrip tests passed.');
+
+const oldState={...base,[EVIDENCE]:{a:ra}},nextState={...desktop,[EVIDENCE]:{b:rb}};
+writeSnapshot(fake,oldState);fake.setItem('scope','account-a');fake.setItem('baseline','old');
+const unreliable={...fake,setItem:(key,value)=>{if(key==='baseline'&&value==='new')throw Error('quota');fake.setItem(key,value);}};
+assert.throws(()=>writeSnapshot(unreliable,nextState,[['scope','account-b'],['baseline','new']]));
+assert.deepEqual(capture(fake),oldState);assert.equal(fake.getItem('scope'),'account-a');assert.equal(fake.getItem('baseline'),'old');
+writeSnapshot(fake,nextState,[['scope','account-b'],['baseline','new']]);assert.deepEqual(capture(fake),nextState);assert.equal(fake.getItem('scope'),'account-b');
+assert.deepEqual(apply(edesk,diff(ebase,base))[EVIDENCE],{b:rb});
+console.log('Snapshot rollback, metadata isolation and evidence store deletion tests passed.');
