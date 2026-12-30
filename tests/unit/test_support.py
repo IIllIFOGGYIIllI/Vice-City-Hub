@@ -13,6 +13,10 @@ class SupportTests(unittest.TestCase):
         url=support.KNOWN['2Xfk96a8GyQSMKFrogTzNL'][0]
         html=f'<a href="{url}?pubDate=20261208">Patch</a><a href="https://evil.example{url}">Fake</a><a href="/articles/123456789012345/gtav-title-update-1-31-notes">Other</a>'
         self.assertEqual(support.discover(html),{'2Xfk96a8GyQSMKFrogTzNL':support.SUPPORT+url})
+    def test_platform_article_slug(self):
+        key='4QfG4FmZCf5W1gS8jy4UVT'
+        self.assertEqual(support.article_url(support.KNOWN[key][0])[0],key)
+        self.assertIsNone(support.reason(key,{'date':'2026-11-18','digest':'baseline'},None))
     def test_same_date_content_changes_trigger_review(self):
         a=support.fingerprint(self.html())
         b=support.fingerprint(self.html('Fixed a number of stability issues across the game, plus save failures.'))

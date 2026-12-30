@@ -15,13 +15,14 @@ import check_news as gh
 SUPPORT = 'https://support.rockstargames.com'
 INDEX = SUPPORT + '/VI'
 KNOWN = {
+    '4QfG4FmZCf5W1gS8jy4UVT': ('/articles/4QfG4FmZCf5W1gS8jy4UVT/grand-theft-auto-vi-platform-editions-and-versions', '2026-11-18'),
     '2Xfk96a8GyQSMKFrogTzNL': ('/articles/2Xfk96a8GyQSMKFrogTzNL/gtavi-title-update-930-087-001-notes-ps5-xbox-series-x-or-s', '2026-12-08'),
     'sN5pEdFYZdlvijKXd6xpJ': ('/articles/sN5pEdFYZdlvijKXd6xpJ/grand-theft-auto-vi-launch-updates-ps5-xbox-series-x-or-s', '2026-11-23'),
 }
 STATE = Path('.editorial-cache/support.json')
 LABEL = 'patch-review'
 GAME = re.compile(r'\b(?:grand theft auto\s+vi|gta\s*vi|gta\s*6)\b', re.I)
-PATCH = re.compile(r'\b(?:title update|launch updates?|patch notes|hotfix|platforms, editions, and versions)\b', re.I)
+PATCH = re.compile(r'\b(?:title update|launch updates?|patch notes|hotfix|platforms?,? editions,? and versions)\b', re.I)
 DATE = re.compile(r'\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\b', re.I)
 MARKER = re.compile(r'<!-- rockstar-support:([A-Za-z0-9]+):([0-9a-f]{64}) -->')
 
@@ -33,7 +34,7 @@ def article_url(raw):
     if not m:
         return None
     slug = m[2].replace('-', ' ')
-    if not GAME.search(slug) or not PATCH.search(slug.replace('platforms editions and versions','platforms, editions, and versions')):
+    if not GAME.search(slug) or not PATCH.search(slug):
         return None
     return m[1], SUPPORT + '/articles/' + m[1] + '/' + m[2]
 
@@ -46,7 +47,7 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag == 'a':
             self.links.extend(v for k,v in attrs if k == 'href' and v)
-        if tag in ('script','style','noscript','svg','nav','footer','header'):
+        if tag in ('head','script','style','noscript','svg','nav','footer','header'):
             self.skip.append(tag)
         if not self.skip and tag in ('p','li','h1','h2','h3','h4','h5','br','div','section','article'):
             self.parts.append('\n')
