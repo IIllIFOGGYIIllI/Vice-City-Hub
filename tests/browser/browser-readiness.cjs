@@ -373,6 +373,16 @@ async function main(){
     await page.locator('#atlas-reset-filters').click();assert.match(await page.locator('#atlas-results-summary').textContent(),/3 Locations/);assert.deepEqual(errors,[]);
    }finally{await ctx.close();}
   });
+  await runCase('Tile queue limits requests and drops stale queued work',async()=>{
+   const ctx=await browser.newContext({viewport:{width:375,height:850},serviceWorkers:'block'});
+   try{
+    const page=await ctx.newPage(),item={key:'tile-fixture',name:'Fixture',category:'card',categoryName:'Cards',group:'Collectibles',x:0,y:0,source:'fixture',verification:'game_files'};
+    await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,items:[item]}}));await page.route('**/tiles/game/manifest.json*',r=>r.fulfill({status:503}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());
+    await page.goto(BASE+'guide-collectible-map.html');await page.locator('#collect-map-frame').waitFor({state:'visible'});
+    const result=await page.evaluate(()=>{const started=[],images=[];const q=window.VCHAtlasTileQueue.create({limit:4,parallel:2,makeImage:()=>{const image={set src(v){if(v)started.push(v);}};images.push(image);return image;},schedule:()=>1,unschedule:()=>{}});q.begin();q.get('a','a',10);q.get('b','b',1);q.get('c','c',2);q.end();const first=[...started];q.begin();q.get('d','d',0);q.end();images[0].onload();const second=[...started];images[1].onload();images[2].onload();q.begin();q.get('e','e',0);q.end();images[3].onload();const stats=q.stats();q.clear();return {first,second,stats,cleared:q.stats()};});
+    assert.deepEqual(result.first,['b','c']);assert.deepEqual(result.second,['b','c','d']);assert.ok(result.stats.entries<=4);assert.equal(result.stats.active,0);assert.equal(result.cleared.entries,0);
+   }finally{await ctx.close();}
+  });
   await runCase('Game map uses same coordinate tile pyramid and falls back if unavailable',async()=>{
    const ctx=await browser.newContext({viewport:{width:1366,height:850},serviceWorkers:'block'});
    try{
