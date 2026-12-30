@@ -105,7 +105,7 @@ function open(automatic=false){
 }
 function close(){
  if(!mode)return;
- realDismissedKey=releaseKey(countdown.getState());
+ realDismissedKey=lastRealRegion||releaseKey(countdown.getState());
  mode=null;
  autoOpened=false;
  document.documentElement.classList.remove('vc-cinema-open');
@@ -126,12 +126,12 @@ function close(){
  phaseName=null;
 }
 function update(){
- if(document.hidden)return;
  const state=countdown.getState();
  if(mode&&lastRealRegion!==releaseKey(state)){
   close();return;
  }
  if(mode&&autoOpened&&state.launched&&Date.now()-state.release>300000){close();return;}
+ if(document.hidden)return;
  if(!mode){
   const eligible=updateLaunchAction(state);
   const justLaunched=state.launched&&Date.now()-state.release<=RECENT_LAUNCH_WINDOW_MS;

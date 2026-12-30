@@ -812,7 +812,9 @@ async function main(){
     timezoneId:'Australia/Sydney',serviceWorkers:'block',reducedMotion:'reduce'});
    try{
     const page=await ctx.newPage();
-    await page.clock.install({time:new Date('2026-11-18T12:59:58.000Z')});
+    const start=new Date('2026-11-18T12:59:58.000Z');
+    await page.clock.install({time:new Date(start.getTime()-1000)});
+    await page.clock.pauseAt(start);
     await page.goto(BASE+'countdown-archive.html',{waitUntil:'load'});
     await page.waitForFunction(()=>!!window.ViceCountdown);
     assert.equal((await page.evaluate(()=>window.ViceCountdown.getState())).launched,false);
@@ -837,6 +839,7 @@ async function main(){
     assert.equal((await page.evaluate(()=>window.ViceCountdown.getState())).launched,true);
     // Moving ahead a full day must refresh elapsed time without 345,600 timer ticks.
     await page.clock.fastForward(24*60*60*1000);
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     assert.ok((await page.locator('#launch-elapsed').textContent()).includes('1D'));
     // Switching the selected region already closed the cinema; the guard
     // should be inactive well after launch without clicking a hidden Exit.
@@ -1171,6 +1174,21 @@ async function main(){
     assert.deepEqual(errors,[]);
    }finally{await ctx.close();}
   });
+  await runCase('Service worker offline navigation and HTTP error handling',async()=>{
+   // Execute the actual worker fetch handler against controlled network/cache
+   // conditions. Chromium context offline does not consistently affect worker
+   // fetches, so this checks the failure branch independently of that emulator.
+   const vm=require('node:vm'),handlers={},cached=new Map([['/guide-backups.html',new Response('Progress Backups')]]);
+   let network='offline',calls=0;const worker={location:{origin:'http://127.0.0.1:4173'},registration:{scope:BASE},navigator:{onLine:true},addEventListener:(type,fn)=>handlers[type]=fn};
+   const cache={match:async(req,opts)=>{const u=new URL(req.url);return cached.get(u.pathname+(opts?.ignoreSearch?'':u.search))?.clone();},put:async()=>{}};
+   vm.runInNewContext(fs.readFileSync(path.join(ROOT,'sw.js'),'utf8'),{self:worker,URL,Request,Response,caches:{open:async()=>cache},fetch:async()=>{calls++;if(network==='offline')throw Error('offline');return new Response('Server response',{status:network==='missing'?404:503});}});
+   const navigate=async route=>{let reply;handlers.fetch({request:{method:'GET',mode:'navigate',url:BASE+route},respondWith:p=>reply=p,waitUntil:()=>{}});return await reply;};
+   let res=await navigate('guide-backups.html?source=offline');assert.equal(res.status,200);assert.equal(await res.text(),'Progress Backups');
+   res=await navigate('missing-offline-route.html');assert.equal(res.status,503);assert.match(await res.text(),/not available offline/);
+   network='missing';res=await navigate('missing-online-route.html');assert.equal(res.status,404);
+   network='server-error';res=await navigate('guide-backups.html');assert.equal(await res.text(),'Progress Backups');
+   worker.navigator.onLine=false;const before=calls;res=await navigate('missing-offline-route.html');assert.equal(res.status,503);assert.equal(calls,before);
+  });
   await runCase('PWA offline routes and updated shortcuts',async()=>{
    const ctx=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'allow',
     timezoneId:'Australia/Sydney'});
@@ -1193,7 +1211,7 @@ async function main(){
     }
     assert.equal(await page.locator('[data-vh-year="2002"]').count(),1);
     const deep=await page.goto(BASE+'guide-backups.html?source=offline',{waitUntil:'domcontentloaded'});assert.ok(deep?.ok());assert.equal(await page.locator('#workspace-title').textContent(),'Progress Backups');
-    const missing=await page.goto(BASE+'missing-offline-route.html',{waitUntil:'domcontentloaded'});assert.equal(missing.status(),503);assert.match(await page.locator('body').textContent(),/not available offline/);
+    const missing=await page.goto(BASE+'missing-offline-route.html',{waitUntil:'domcontentloaded'});assert.ok([404,503].includes(missing.status()));if(missing.status()===503)assert.match(await page.locator('body').textContent(),/not available offline/);else assert.equal(await page.locator('#workspace-title').count(),0);
    }finally{await ctx.close();}
   });
  }finally{

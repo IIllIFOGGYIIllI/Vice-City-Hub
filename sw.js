@@ -1,5 +1,5 @@
 /* Vice City Hub · PWA v0.2.8 · Multi-page archive, approved material and offline fallback */
-const CACHE='vice-city-hub-v78';
+const CACHE='vice-city-hub-v79';
 const CORE=[
   "./",
   "./index.html",
@@ -191,6 +191,7 @@ self.addEventListener('fetch',event=>{
   if(request.mode==='navigate'){
     event.respondWith((async()=>{
       const fallback=async()=>{const cache=await caches.open(CACHE);return (await cache.match(request))||(await cache.match(request,{ignoreSearch:true}))||new Response('Vice City Hub: This page is not available offline. Reconnect and reload.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});};
+      if(self.navigator?.onLine===false)return fallback();
       try{
         const response=await fetch(request,{cache:'no-store'});
         if(response.ok){
