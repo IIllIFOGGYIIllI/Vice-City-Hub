@@ -27,7 +27,7 @@ NOW = datetime.now(timezone.utc)
 LOGISTICS = re.compile(
     r"\b(pre[\s-]?load|release date|release time|launch date|"
     r"launch time|pre[\s-]?order|available now|storefront|"
-    r"download|patch notes|support|platform|edition|"
+    r"download|patch notes|title updates?|hotfix|support|platform|edition|"
     r"server status|maintenance|accessibility)\b", re.I
 )
 BLOCKED = re.compile(
@@ -163,8 +163,8 @@ def run():
             continue
         title = str(post.get("title") or "")
         tag_names = [str(t.get("name", "")) for t in (post.get("primary_tags") or []) if isinstance(t, dict)]
-        if not (re.search(r"grand theft auto vi|gta vi|gta 6", title, re.I)
-                or any("grand theft auto vi" in tag.lower() for tag in tag_names)):
+        if not (re.search(r"\b(?:grand theft auto\s+vi|gta\s*vi|gta\s*6)\b", title, re.I)
+                or any(re.search(r"\bgrand theft auto\s+vi\b", tag, re.I) for tag in tag_names)):
             continue
         if not recent(post.get("created")) or not LOGISTICS.search(title) or BLOCKED.search(title):
             continue

@@ -9,6 +9,8 @@ on:
     paths:
       - '.github/workflows/news-check.yml'
       - 'scripts/editorial/check_news.py'
+      - 'scripts/editorial/check_support.py'
+      - 'tests/unit/test_support.py'
   workflow_dispatch:
 
 permissions:
@@ -32,3 +34,26 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 scripts/editorial/check_news.py
+
+  support:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify Support discovery offline
+        run: python3 -m unittest discover -s tests/unit -p 'test_support.py' -v
+      - name: Restore previous Support fingerprints
+        uses: actions/cache/restore@v4
+        with:
+          path: .editorial-cache/support.json
+          key: support-review-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: support-review-
+      - name: Check Rockstar Support without publishing
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/editorial/check_support.py
+      - name: Save current Support fingerprints
+        uses: actions/cache/save@v4
+        with:
+          path: .editorial-cache/support.json
+          key: support-review-${{ github.run_id }}-${{ github.run_attempt }}

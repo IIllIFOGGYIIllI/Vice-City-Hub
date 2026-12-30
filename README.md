@@ -5,7 +5,7 @@
 [Open Vice City Hub](https://iillifoggyiilli.github.io/Vice-City-Hub/) · [Interactive Map](https://iillifoggyiilli.github.io/Vice-City-Hub/guide-collectible-map.html) · [Report an Issue](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/issues/new)
 
 ![Development Preview](https://img.shields.io/badge/status-development%20preview-ff1493)
-![Version](https://img.shields.io/badge/version-0.2.4-00ced1)
+![Version](https://img.shields.io/badge/version-0.2.5-00ced1)
 ![License](https://img.shields.io/badge/license-MIT-informational)
 [![Verify Vice City Hub](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml/badge.svg)](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml)
 
@@ -52,7 +52,7 @@ Install from the App Settings page in a supported browser. On iPhone or iPad, us
 
 ## Development status
 
-Current public version: **v0.2.4 — Development Preview**
+Current public version: **v0.2.5 — Development Preview**
 
 - v0.1.x — core reliability, accuracy and bug fixes.
 - v0.2.x onward — incremental functionality and refinement.
@@ -61,7 +61,11 @@ Current public version: **v0.2.4 — Development Preview**
 
 Historical version numbers predate the development reset; they are not stable-release milestones. [Archived development history](docs/archive/legacy-development-history.md) is retained for reference.
 
-### Latest development changes — v0.2.4
+### Latest development changes — v0.2.5
+
+- Independent official Rockstar Support review job alongside Newswire, running on the existing six-hour schedule. Discover GTA VI update links, compare article dates and visible-content fingerprints, and deduplicate review issues. Existing known articles establish a baseline; article changes are not automatically treated as new game patches. No unreviewed material is published. Support parsing and cache availability depend on the official site and Actions.
+
+### Previous development changes — v0.2.4
 
 - Viewport-prioritised tile queue, bounded decoded-image cache and concurrent request limits (6 mobile / 10 desktop). Stale queued work is discarded, tile failures time out, and closing the map clears images. Cache area metadata, avoid repeated category scans and unnecessary cluster rebuilds; retain normal native tile resolution and coordinates. Extremely large viewports use a lower tile level only to stay within the request budget.
 
