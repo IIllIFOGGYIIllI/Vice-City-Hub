@@ -5,7 +5,7 @@
 [Open Vice City Hub](https://iillifoggyiilli.github.io/Vice-City-Hub/) · [Interactive Map](https://iillifoggyiilli.github.io/Vice-City-Hub/guide-collectible-map.html) · [Report an Issue](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/issues/new)
 
 ![Development Preview](https://img.shields.io/badge/status-development%20preview-ff1493)
-![Version](https://img.shields.io/badge/version-0.2.8-00ced1)
+![Version](https://img.shields.io/badge/version-0.2.9-00ced1)
 ![License](https://img.shields.io/badge/license-MIT-informational)
 [![Verify Vice City Hub](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml/badge.svg)](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml)
 
@@ -52,7 +52,7 @@ Install from the App Settings page in a supported browser. On iPhone or iPad, us
 
 ## Development status
 
-Current public version: **v0.2.8 — Development Preview**
+Current public version: **v0.2.9 — Development Preview**
 
 - v0.1.x — core reliability, accuracy and bug fixes.
 - v0.2.x onward — incremental functionality and refinement.
@@ -61,7 +61,11 @@ Current public version: **v0.2.8 — Development Preview**
 
 Historical version numbers predate the development reset; they are not stable-release milestones. [Archived development history](docs/archive/legacy-development-history.md) is retained for reference.
 
-### Latest development changes — v0.2.8
+### Latest development changes — v0.2.9
+
+- Build-time identity and evidence audit validates candidate references and distances, recomputes published verification classifications, and reports overlapping pins, ambiguous source links and stale/orphaned evidence. Verification dashboard displays published audit statistics and refuses to silently reuse observations at changed coordinates. Source-linked acquisition navigation avoids distant matches. No coordinate changes or gameplay confirmations fabricated.
+
+### Previous development changes — v0.2.8
 
 - Complete backups now include private location checks and saved preferences; restore reports as whole records and preserve unrelated data. Cloud snapshot and account metadata writes roll back together on storage errors. Offline query-string links recover their cached page instead of silently opening the home page. No Firebase configuration or rules changes.
 

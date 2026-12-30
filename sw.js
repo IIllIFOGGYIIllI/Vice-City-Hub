@@ -1,5 +1,5 @@
-/* Vice City Hub · PWA v0.2.8 · Multi-page archive, approved material and offline fallback */
-const CACHE='vice-city-hub-v79';
+/* Vice City Hub · PWA v0.2.9 · Multi-page archive, approved material and offline fallback */
+const CACHE='vice-city-hub-v80';
 const CORE=[
   "./",
   "./index.html",
@@ -209,7 +209,7 @@ self.addEventListener('fetch',event=>{
 
   if(url.pathname.endsWith('/assets/cloud-config.json')){event.respondWith(fetch(request,{cache:'no-store'}).catch(()=>caches.match('./assets/cloud-config.json')));return;}
   // Knowledge datasets may contain spoilers: never prefetch or persist them.
-  if(url.pathname.includes('/data/knowledge/')||url.pathname.includes('/data/atlas/')){
+  if(url.pathname.includes('/data/knowledge/')||url.pathname.includes('/data/atlas/')||url.pathname.endsWith('/data/content-integrity.json')){
     event.respondWith(fetch(request,{cache:'no-store'}));return;
   }
 

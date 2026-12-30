@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urlparse
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'atlas'))
-from atlas_verification import conflict_queue
+from atlas_verification import conflict_queue, integrity_audit, review
 root=Path(sys.argv[1])
 def load(path):
     return json.loads((root/path).read_text(encoding='utf-8'))
@@ -46,6 +46,11 @@ for r in items:
     for ref in r.get('sourceComparisons') or ([r['comparison']] if r.get('comparison') else []):
         require(all(isinstance(ref.get(k),(int,float)) and not isinstance(ref[k],bool) and math.isfinite(ref[k]) for k in ('x','y','distance')),'Invalid source comparison: '+r['key'])
         require(abs(ref['distance']-math.hypot(r['x']-ref['x'],r['y']-ref['y']))<=0.51,'Source offset does not match coordinates: '+r['key'])
+ledger=load('data/atlas/verification-ledger.json')
+identity_audit=integrity_audit(items,ledger)
+require(not identity_audit['invalidIdentityCandidates'],'Invalid candidate reference or distance in atlas identity review')
+for r in items:
+    require(r['verificationReview']==review(r,ledger['records'].get(r['key'])),'Verification evidence mismatch: '+r['key'])
 queue=conflict_queue(items)
 require(len(queue)==actual_reviews.get('conflicting',0)+actual_reviews.get('reported_incorrect',0),'Conflict review queue incomplete')
 (root/'data/atlas/conflict-review.json').write_text(json.dumps({'schema':1,'snapshot':atlas['importedAt'],'note':'Source disagreements requiring review; no coordinates corrected.','records':queue},indent=2),encoding='utf-8')
@@ -75,7 +80,8 @@ garages=load('data/playthrough-planner.json')['garages']
 require(len({g[0] for g in garages})==len(garages),'Duplicate garage identities')
 buy=[g for g in garages if g[2]=='Buy']
 require(len(buy)==8 and sum(g[6] for g in buy)==200000,'Garage list-price totals differ from reviewed data')
-report={'schema':1,'mapRecords':len(items),'mapCategories':len({r['category'] for r in items}),'verificationSummary':atlas['verificationSummary'],'secondaryCoverage':tot,'operationCoverage':audit['operationCoverage'],'completionTargets':len(requirements),'catalogues':catalogues,'trophyGuideNameGaps':missing,'garageListPriceTotal':sum(g[6] for g in buy),'note':'Structural validation and selected source-backed identities; not independent gameplay verification.'}
+report={'schema':1,'atlasSnapshot':atlas['importedAt'],'identityAudit':identity_audit,'mapRecords':len(items),'mapCategories':len({r['category'] for r in items}),'verificationSummary':atlas['verificationSummary'],'secondaryCoverage':tot,'operationCoverage':audit['operationCoverage'],'completionTargets':len(requirements),'catalogues':catalogues,'trophyGuideNameGaps':missing,'garageListPriceTotal':sum(g[6] for g in buy),'note':'Structural validation and selected source-backed identities; not independent gameplay verification.'}
 (root/'data/content-integrity.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 print('Content integrity: '+json.dumps(report,sort_keys=True))
 if missing: print('::warning::Trophy guides missing exact name matches: '+', '.join(missing))
+if identity_audit['staleEvidenceKeys'] or identity_audit['orphanedEvidenceKeys']: print('::warning::Evidence ledger contains stale or orphaned records; retained for review.')

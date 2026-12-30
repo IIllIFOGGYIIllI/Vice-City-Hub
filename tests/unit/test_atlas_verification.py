@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'/'atlas'))
-from atlas_verification import review,apply_reviews,conflict_queue
+from atlas_verification import review,apply_reviews,conflict_queue,integrity_audit
 
 class VerificationTests(unittest.TestCase):
     def test_source_agreement_is_not_gameplay_confirmation(self):
@@ -39,3 +39,15 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(result[0]['coordinates'],[10,10])
         self.assertEqual(result[0]['comparisons'][0]['id'],'alt-b')
         self.assertEqual(pins[1]['x'],10)
+
+    def test_integrity_audit_keeps_uncertain_identities_and_stale_evidence_separate(self):
+        base={'category':'card','x':10,'y':20}
+        pins=[{**base,'key':'a','sourceComparisons':[{'id':'shared'}]},{**base,'key':'b'},{**base,'key':'c','communityCandidate':True,'sourceId':'shared','x':15,'identityReview':{'candidates':[{'key':'a','distance':5},{'key':'missing','distance':10}]}}]
+        result=integrity_audit(pins,{'records':{'a':{'coordinates':[11,20]},'orphan':{'coordinates':[0,0]}}})
+        self.assertEqual(result['sourceIdentities'],1)
+        self.assertEqual(result['multipleSourceIdentityLinks'],1)
+        self.assertEqual(result['overlappingPrimaryPins'],1)
+        self.assertEqual(result['invalidIdentityCandidates'],[{'key':'c','candidate':'missing'}])
+        self.assertEqual(result['staleEvidenceKeys'],['a'])
+        self.assertEqual(result['orphanedEvidenceKeys'],['orphan'])
+        self.assertEqual(len(pins),3)

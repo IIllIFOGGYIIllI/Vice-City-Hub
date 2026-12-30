@@ -65,3 +65,36 @@ def conflict_queue(items):
         comparisons=[{k:r.get(k) for k in ('id','x','y','distance','source','matchMethod','description','hasReferenceScreenshot')} for r in refs]
         out.append({'key':pin['key'],'name':pin['name'],'category':pin['category'],'coordinates':[pin['x'],pin['y']],'source':pin.get('source'),'status':review['status'],'maxDisagreement':review.get('maxDisagreement'),'comparisons':comparisons})
     return sorted(out,key=lambda r:(-(r['maxDisagreement'] or 0),r['key']))
+
+
+def integrity_audit(items, ledger):
+    """Measure unresolved identity/evidence gaps without changing any pin."""
+    by_key = {p['key']: p for p in items}
+    records = ledger['records']
+    refs = {}
+    duplicate_coordinates = Counter()
+    broken_candidates = []
+    for p in items:
+        if not p.get('communityCandidate'):
+            duplicate_coordinates[(p['category'], p['x'], p['y'])] += 1
+        if p.get('communityCandidate') and p.get('sourceId'):
+            refs.setdefault(p['sourceId'], set()).add(p['key'])
+        for ref in p.get('sourceComparisons') or ([p['comparison']] if p.get('comparison') else []):
+            if ref.get('id'):
+                refs.setdefault(ref['id'], set()).add(p['key'])
+        for candidate in p.get('identityReview', {}).get('candidates', []):
+            target = by_key.get(candidate.get('key'))
+            if not target or target['key'] == p['key'] or abs(candidate['distance'] - math.hypot(p['x']-target['x'], p['y']-target['y'])) > 0.51:
+                broken_candidates.append({'key': p['key'], 'candidate': candidate.get('key')})
+    stale = sorted(k for k, r in records.items() if k in by_key and r['coordinates'] != [by_key[k]['x'], by_key[k]['y']])
+    orphaned = sorted(set(records) - set(by_key))
+    return {
+        'sourceIdentities': len(refs),
+        'multipleSourceIdentityLinks': sum(len(keys)>1 for keys in refs.values()),
+        'overlappingPrimaryPins': sum(n-1 for n in duplicate_coordinates.values() if n>1),
+        'invalidIdentityCandidates': broken_candidates,
+        'reviewedEvidenceRecords': len(records),
+        'staleEvidenceKeys': stale,
+        'orphanedEvidenceKeys': orphaned,
+        'note': 'Overlapping coordinates and multiple source links require review; they are not proven duplicates.'
+    }

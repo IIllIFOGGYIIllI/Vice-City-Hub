@@ -514,6 +514,16 @@ async function main(){
     await page.goto(BASE+'guide-collectible-map.html?pin=gtadb%3AL1823');await page.locator('#atlas-location-guide').waitFor({state:'visible'});assert.match(await page.locator('#atlas-details').textContent(),/-5033, 8893/);
    }finally{await ctx.close();}
   });
+  await runCase('Verification dashboard does not reuse observations after coordinates move',async()=>{
+   const ctx=await browser.newContext({viewport:{width:375,height:850},serviceWorkers:'block'});
+   try{const page=await ctx.newPage(),item={key:'moved',name:'Moved Pin',category:'card',categoryName:'Cards',group:'Collectibles',x:100,y:200,source:'fixture',verification:'game_files'};
+    await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,items:[item]}}));await page.route('**/assets/cloud-config.json',r=>r.fulfill({json:{enabled:false}}));
+    await page.addInitScript(()=>localStorage.setItem('vch-location-review-reports-v1',JSON.stringify({moved:{key:'moved',name:'Moved Pin',category:'card',coordinates:[10,20],kind:'found',note:'Old location',evidence:'old.png',reportedAt:'2026-12-30T12:00:00Z'}})));
+    await page.goto(BASE+'guide-verification.html?pin=moved');await page.locator('#verification-report-form').waitFor({state:'visible'});assert.equal(await page.locator('#verification-report-note').inputValue(),'');assert.match(await page.locator('#verification-report-status').textContent(),/different coordinates/);
+    await page.locator('#verification-report-note').fill('New observation');page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Save My Report'}).click();assert.equal(await page.evaluate(()=>window.VCHAtlasVerification.read().moved.note),'Old location');
+    page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Save My Report'}).click();assert.deepEqual(await page.evaluate(()=>window.VCHAtlasVerification.read().moved.coordinates),[100,200]);
+   }finally{await ctx.close();}
+  });
   await runCase('Map checks are independent of completion and filter by current coordinate evidence',async()=>{
    const ctx=await browser.newContext({viewport:{width:375,height:850},serviceWorkers:'block'});
    try{
