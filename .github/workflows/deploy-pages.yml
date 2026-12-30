@@ -25,6 +25,11 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v5
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: node --version
       - name: Verify all Vice City Hub pages and archived launch features
         run: |
           python3 -m unittest discover -s tests/unit -p 'test_*.py' -v
@@ -73,9 +78,6 @@ jobs:
           python3 -m json.tool data/guides/official-guide.json > /dev/null
           python3 -m json.tool data/editorial/screenshots.json > /dev/null
           python3 -m json.tool manifest.webmanifest > /dev/null
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
       - name: Install browser QA dependencies
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1

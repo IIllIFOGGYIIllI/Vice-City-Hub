@@ -63,6 +63,8 @@ Historical version numbers predate the development reset; they are not stable-re
 
 ### Latest development changes — v0.2.9
 
+- CI maintenance: explicitly use Node.js 24 for unit tests, browser QA and publication; Support fingerprint cache restore/save now use actions/cache v5. Cache keys and editorial review permissions remain unchanged.
+
 - Build-time identity and evidence audit validates candidate references and distances, recomputes published verification classifications, and reports overlapping pins, ambiguous source links and stale/orphaned evidence. Verification dashboard displays published audit statistics and refuses to silently reuse observations at changed coordinates. Source-linked acquisition navigation avoids distant matches. No coordinate changes or gameplay confirmations fabricated.
 
 ### Previous development changes — v0.2.8
