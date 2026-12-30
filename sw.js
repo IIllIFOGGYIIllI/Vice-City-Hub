@@ -1,5 +1,5 @@
-/* Vice City Hub · PWA v0.1.9 · Multi-page archive, approved material and offline fallback */
-const CACHE='vice-city-hub-v69';
+/* Vice City Hub · PWA v0.2.0 · Multi-page archive, approved material and offline fallback */
+const CACHE='vice-city-hub-v70';
 const CORE=[
   "./",
   "./index.html",
@@ -81,8 +81,8 @@ const CORE=[
   "./assets/leonida-atlas.js?v=7.7.0",
   "./assets/atlas-selectors.js?v=6.2.0",
   "./assets/player-progress.js?v=6.3.0",
-  "./assets/cloud-core.mjs?v=6.7.1",
-  "./assets/cloud-sync.mjs?v=6.7.1",
+  "./assets/cloud-core.mjs?v=0.2.0",
+  "./assets/cloud-sync.mjs?v=0.2.0",
   "./assets/cloud-account.css?v=6.7.1",
   "./assets/cloud-config.json",
   "./assets/player-progress.css?v=5.8.0",

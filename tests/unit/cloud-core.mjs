@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {diff,apply,parse,serialize,STORES,capture,writeSnapshot} from '../../assets/account/cloud-core.mjs';
+import {diff,apply,parse,serialize,STORES,capture,writeSnapshot,EVIDENCE} from '../../assets/account/cloud-core.mjs';
 const k=STORES[0],cat=STORES[1];
 const base={[k]:{a:true,b:true},[cat]:{trophies:{one:true}}};
 const phone={[k]:{a:true,b:true,c:true},[cat]:{trophies:{one:true}}};
@@ -23,3 +23,17 @@ assert.deepEqual(synced[k],desktop[k]);
 assert.deepEqual(parse(serialize(synced)),synced);
 assert.deepEqual(apply(synced,diff(synced,{...synced,[photo]:{mode:'initials'}}))[photo],{mode:'initials'});
 console.log('Cloud merge, deletion, allowlist, scope switching and capacity tests passed.');
+
+const report=(key,x,y,note,kind='found')=>({key,coordinates:[x,y],kind,note,evidence:'',reportedAt:'2026-12-30T12:00:00Z'});
+const ra=report('a',1,2,'original'),rb=report('b',3,4,'other device'),rc=report('c',5,6,'phone');
+const ebase={...base,[EVIDENCE]:{a:ra}}, ephone={...ebase,[EVIDENCE]:{a:ra,c:rc}}, edesk={...desktop,[EVIDENCE]:{a:report('a',9,8,'changed coordinates','incorrect'),b:rb}};
+assert.deepEqual(apply(edesk,diff(ebase,ephone))[EVIDENCE],{a:edesk[EVIDENCE].a,b:rb,c:rc});
+const newA=report('a',7,6,'new complete observation','missing');
+const edited={...ebase,[EVIDENCE]:{a:newA}};
+const atomic=diff(ebase,edited);assert.equal(atomic.length,1);assert.deepEqual(atomic[0].path,[EVIDENCE,'a']);
+assert.deepEqual(apply(edesk,atomic)[EVIDENCE],{a:newA,b:rb});
+assert.deepEqual(apply(edesk,atomic)[k],desktop[k]);
+assert.deepEqual(apply(edesk,diff(ebase,{...ebase,[EVIDENCE]:{}}))[EVIDENCE],{b:rb});
+assert.deepEqual(apply(desktop,diff(base,ebase))[EVIDENCE],{a:ra});
+writeSnapshot(fake,ebase);assert.deepEqual(capture(fake),ebase);writeSnapshot(fake,desktop);assert.equal(fake.getItem(EVIDENCE),null);writeSnapshot(fake,ebase);assert.deepEqual(parse(serialize(capture(fake))),ebase);
+console.log('Evidence atomic merge, concurrent checks, upgrade, account isolation and roundtrip tests passed.');
