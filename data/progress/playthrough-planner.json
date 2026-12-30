@@ -1,5 +1,5 @@
 {
-  "reviewed": "2026-12-25",
+  "reviewed": "2026-12-31",
   "sources": [
     "https://gtanswers.com/guides/free-and-secret-garages/",
     "https://gtanswers.com/guides/safehouses-and-garages/",
@@ -7,7 +7,10 @@
     "https://gtanswers.com/guides/missables/",
     "https://glorydays.gg/guides/missables",
     "https://www.gtafinder.com/gta-6/guides/garages",
-    "https://gtanswers.com/guides/fishing-guide/"
+    "https://gtanswers.com/guides/fishing-guide/",
+    "https://www.gtabase.com/gta-6/map/?feature=garages",
+    "https://www.gtabase.com/gta-6/properties/scuttlebutt-drive-garage",
+    "https://itemlevel.net/gta-6-free-garage-locations-how-to-unlock-all-21-garages/"
   ],
   "garages": [
     [
@@ -406,5 +409,28 @@
       "Review vehicle wishlist, garage tracker, map collections and completion checklist."
     ]
   ],
-  "priceNote": "List prices total $200,000. BuckMe Gold is reported to reduce them by 20% ($160,000); confirm the actual app quote. 20 garages are listed by PowerPyx, with Scuttlebutt independently documented as a separate fishing reward; total 21 is a guide-derived catalogue, not a verified ownership total."
+  "priceNote": "List prices total $200,000. BuckMe Gold is reported to reduce them by 20% ($160,000); confirm the actual app quote. 20 garages are listed by PowerPyx, with Scuttlebutt independently documented as a separate fishing reward; total 21 is a guide-derived catalogue, not a verified ownership total.",
+  "garageSources": {
+    "mitchell": "garage-002",
+    "persistence": "garage-005",
+    "seventh": "garage-003",
+    "store-bolt": "garage-009",
+    "wyatt": "garage-006",
+    "vela": "garage-004",
+    "bonita": "garage-007",
+    "atlantic": "garage-008",
+    "port": "garage-010",
+    "thompson": "garage-011",
+    "ne15": "garage-012",
+    "pegassi": "garage-013",
+    "delrio": "garage-016",
+    "southside": "garage-017",
+    "domestic": "garage-018",
+    "scuttlebutt": "garage-015",
+    "diablo": "garage-020",
+    "mcclane": "garage-021",
+    "paradise": "garage-001",
+    "shore": "garage-014",
+    "caledonia": "garage-019"
+  }
 }
