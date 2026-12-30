@@ -16,6 +16,29 @@ def names(name):
 def distance(a,b):
     return math.hypot(a['x']-b['x'],a['y']-b['y'])
 
+def identity_review(s, matches, near, target, claimed):
+    """Explain unresolved identity evidence; never infer identity from proximity."""
+    d=distance(s,matches[0]) if matches else None
+    gap=distance(s,matches[1])-d if len(matches)>1 else float('inf')
+    if s.get('legacy'):
+        kind='legacy'
+    elif target and target['key'] in claimed:
+        kind='claimed'
+    elif d is not None and d<=35:
+        kind='ambiguous' if gap<8 else 'near_named'
+    elif near:
+        kind='near_only'
+    elif d is not None:
+        kind='distant_name'
+    else:
+        kind='unmatched'
+    # Same-name candidates outside the review radius are shown only as weak
+    # references. Nearby differently named pins are not presumed duplicates.
+    combined={p['key']:p for p in near[:3]+matches[:3]}
+    named={p['key'] for p in matches}
+    ranked=sorted(combined.values(),key=lambda p:(distance(s,p),p['key']))[:3]
+    return {'kind':kind,'candidates':[{'key':p['key'],'name':p['name'],'category':p['category'],'distance':round(distance(s,p)),'nameMatch':p['key'] in named} for p in ranked]}
+
 def reconcile(items,secondary,revision):
     # Primary coordinates and IDs are immutable. A unique nearby name match
     # can add a reference, not silently replace a location.
@@ -95,10 +118,15 @@ def reconcile(items,secondary,revision):
         if matches:
             rec['possibleMatchKey']=matches[0]['key']
             rec['possibleMatchDistance']=round(distance(s,matches[0]))
+        rec['identityReview']=identity_review(s,matches,near,target,claimed)
+        stat['identity_'+rec['identityReview']['kind']]+=1
         added.append(rec)
         stat['additionalReports']+=1
         stat['possibleDuplicates']+=int(rec['possibleDuplicate'])
     totals={k:sum(s.get(k,0) for s in report.values()) for k in ('sourceRecords','matched','additionalReports','possibleDuplicates','coordinateDisagreements')}
     if totals['sourceRecords']!=len(secondary) or totals['matched']+totals['additionalReports']!=len(secondary):
         raise ValueError('Secondary coverage accounting failed')
-    return items+added,{'totals':totals,'categories':{k:dict(v) for k,v in sorted(report.items())}}
+    identity_counts=dict(sorted(collections.Counter(p['identityReview']['kind'] for p in added).items()))
+    if sum(identity_counts.values())!=len(added):
+        raise ValueError('Incomplete identity review accounting')
+    return items+added,{'identityReview':identity_counts,'totals':totals,'categories':{k:dict(v) for k,v in sorted(report.items())}}

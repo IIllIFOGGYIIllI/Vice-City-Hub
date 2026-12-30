@@ -443,6 +443,16 @@ async function main(){
     await page.locator('.atlas-result').filter({hasText:'Extra Report'}).getByRole('button').click();assert.match(await page.locator('#atlas-confidence').textContent(),/community report/);await page.locator('#atlas-quick-mark').click();assert.equal(await page.evaluate(()=>window.VCHMapProgress.read()['gang-c']),true);
    }finally{await ctx.close();}
   });
+  await runCase('Identity review separates nearby records from possible duplicates',async()=>{
+   const ctx=await browser.newContext({viewport:{width:375,height:850},serviceWorkers:'block'});
+   try{
+    const page=await ctx.newPage(),base={category:'hidden-packages',categoryName:'Hidden Packages',group:'Collectibles',x:10,y:20,source:'fixture',verification:'game_files'},items=[{...base,key:'primary',name:'Primary Pickup'},{...base,key:'candidate',name:'Candidate Pickup',x:12,identityReview:{kind:'ambiguous',candidates:[{key:'primary',name:'Primary Pickup',distance:2,nameMatch:true}]}},{...base,key:'nearby',name:'Different Pickup',x:13,identityReview:{kind:'near_only',candidates:[{key:'primary',name:'Primary Pickup',distance:3,nameMatch:false}]}}];
+    await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,importedAt:'test',items}}));await page.route('**/tiles/game/manifest.json*',r=>r.fulfill({status:503,body:'offline'}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());
+    await page.goto(BASE+'guide-verification.html?status=duplicate_review');await page.waitForFunction(()=>document.getElementById('verification-page').textContent.includes('1 Records'));assert.match(await page.locator('#verification-results').textContent(),/Candidate Pickup/);assert.doesNotMatch(await page.locator('#verification-results').textContent(),/Different Pickup/);
+    await page.goto(BASE+'guide-collectible-map.html?pin=candidate');await page.locator('#atlas-location-guide').waitFor({state:'visible'});assert.match(await page.locator('#atlas-location-guide').textContent(),/Several similar nearby pins/);assert.match(await page.locator('#atlas-location-guide').textContent(),/Primary Pickup · 2 m/);
+    await page.locator('#atlas-control-panel').evaluate(e=>e.open=true);await page.locator('#atlas-filter-settings').evaluate(e=>e.open=true);await page.locator('#atlas-evidence-filter').selectOption('duplicate_review',{force:true});assert.match(await page.locator('#atlas-filter-summary').textContent(),/1 Locations/);assert.equal(await page.evaluate(()=>!!window.VCHMapProgress.read()['primary']),false);
+   }finally{await ctx.close();}
+  });
   await runCase('Evidence dashboard distinguishes source agreement from gameplay confirmation',async()=>{
    for(const width of [375,1366]){
     const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});

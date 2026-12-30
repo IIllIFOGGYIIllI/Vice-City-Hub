@@ -25,6 +25,8 @@ class AtlasReconciliationTests(unittest.TestCase):
         self.assertNotIn('comparison',result[0])
         self.assertEqual(audit['totals']['matched'],0)
         self.assertEqual(result[1]['key'],'community-report:other')
+        self.assertEqual(result[1]['identityReview']['kind'],'near_only')
+        self.assertFalse(result[1]['identityReview']['candidates'][0]['nameMatch'])
     def test_two_reports_do_not_merge_into_one_pin(self):
         base=[dict(key='old',name='Flamingo',category='cocaine-flamingos',categoryName='Flamingos',group='Collectibles',x=100,y=200)]
         def item(id,x):
@@ -33,9 +35,22 @@ class AtlasReconciliationTests(unittest.TestCase):
         self.assertEqual(audit['totals']['matched'],1)
         self.assertEqual(audit['totals']['additionalReports'],1)
         self.assertEqual(result[1]['possibleMatchKey'],'old')
+        self.assertEqual(result[1]['identityReview']['kind'],'claimed')
+        self.assertEqual(audit['identityReview'],{'claimed':1})
     def test_distant_same_name_is_not_automatically_merged(self):
         base=[dict(key='old',name='Warehouse',category='garages',categoryName='Garages',group='Vehicles',x=100,y=200)]
         secondary=[dict(id='far',name='Warehouse',categories=['garages'],kind='safehouse',x=600,y=200,area='',note='',edition='',screenshot=False)]
         result,audit=reconcile(base,secondary,'test')
         self.assertEqual(audit['totals']['matched'],0)
         self.assertEqual(result[1]['possibleMatchDistance'],500)
+        self.assertEqual(result[1]['identityReview']['kind'],'distant_name')
+
+    def test_ambiguous_nearby_names_are_not_merged(self):
+        base=[dict(key=k,name='Yellow Loot Box',category='loot-boxes',categoryName='Loot Boxes',group='Collectibles',x=x,y=0) for k,x in [('a',0),('b',4)]]
+        source=dict(id='box',name='Yellow Loot Box',categories=['loot-boxes'],kind='loot',x=2,y=0,area='',note='',edition='',screenshot=True)
+        rows,audit=reconcile(base,[source],'test')
+        self.assertEqual(len(rows),3)
+        self.assertEqual(rows[2]['identityReview']['kind'],'ambiguous')
+        self.assertEqual([c['key'] for c in rows[2]['identityReview']['candidates']],['a','b'])
+        self.assertEqual(audit['identityReview'],{'ambiguous':1})
+        self.assertEqual([(r['key'],r['x'],r['y']) for r in rows[:2]],[('a',0,0),('b',4,0)])

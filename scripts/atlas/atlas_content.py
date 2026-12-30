@@ -39,6 +39,7 @@ def apply_operations(items,reference,secondary):
                 if alias:
                     alias['operationAliasFor']=p['key']
                     alias['possibleDuplicate']=True
+                    alias['identityReview']={'kind':'reviewed_alias','candidates':[{'key':p['key'],'name':p['name'],'category':p['category'],'distance':d,'nameMatch':False}]}
     for r in items:
         if r.get('communityCandidate') and r.get('comparisonCategory')=='illegal-operations':
             r['operationListed']=False
