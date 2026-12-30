@@ -132,3 +132,63 @@ body.vch-polished{color:var(--vch-copy);color-scheme:dark}
 
 /* Keep the map navigation in the existing account row, without adding toolbar height. */
 .vch-workspace-map .atlas-compact-account .vch-nav-open{display:inline-flex!important;align-items:center;justify-content:center;flex:none;margin:0!important;padding:0 4px!important;min-height:0!important;line-height:1.35;font-size:inherit!important;background:transparent;border:0;color:#a8fff0;border-radius:4px;white-space:nowrap}.vch-workspace-map .atlas-compact-account .vch-nav-open:hover{background:#263c4b}.vch-workspace-map .atlas-compact-account [data-cloud-status]{min-width:0;flex:1;overflow-wrap:break-word}.vch-workspace-map .atlas-compact-account a{flex:none}
+
+
+/* v0.3.0 — Ocean Drive workspace redesign. Preserve the dedicated atlas layout. */
+body.vch-polished{--vch-panel:#151e31;--vch-raised:#202c43;--vch-border:#8192ae45;--vch-heading:#fff5e9;--vch-copy:#e9e6f2;--vch-muted:#c3c9da;background-color:#0b1021}
+.vch-polished .site-header{border-bottom-color:#f68fc65c;background:linear-gradient(105deg,#15172d,#152538)}
+.vch-polished .desktop-nav a{border-radius:7px}
+.vch-polished .desktop-nav a:hover{color:#a5fff0}
+.vch-polished .vch-workspace-sidebar{background:linear-gradient(170deg,#1c253b,#111a2c);border-color:#8192ae50;box-shadow:0 8px 24px #05091126}
+.vch-polished .vch-sidebar-heading{border-bottom:1px solid var(--vch-border);margin-bottom:8px;padding:12px 10px}
+.vch-polished .vch-sidebar-heading strong{font-size:20px;line-height:1.2}
+.vch-sidebar-map{display:block;margin-top:8px;border-radius:8px;padding:10px 8px;background:#76eee0;color:#102531;font-weight:800;text-align:center;font-size:14px}
+.vch-sidebar-map:hover{background:#affff0;color:#102531}
+.vch-nav-search-label{display:grid;gap:6px;padding:8px 6px 10px;color:var(--vch-muted);font-size:12px;font-weight:700}
+.vch-nav-search{width:100%;min-width:0;box-sizing:border-box;border:1px solid #8192ae80;border-radius:8px;background:#0e1729;color:#fff;padding:9px 10px;font:inherit;font-size:16px;min-height:42px}
+.vch-nav-search::placeholder{color:#b1bacd}
+.vch-nav-search-status{font-size:12px;color:var(--vch-muted);margin:0 6px 6px}
+.vch-workspace-nav [hidden]{display:none!important}
+.vch-polished .vch-nav-group summary{font-size:13px;padding:12px 10px;color:#d1d8ea}
+.vch-polished .vch-nav-links a{padding:10px 12px;border-radius:8px}
+.vch-polished .vch-nav-links a[aria-current=page]{background:#234250;color:#c4fff5;box-shadow:inset 3px 0 #70f4e2}
+.vch-polished .vch-navigation-drawer{background:#151e31;border-color:#8192ae88;border-radius:18px}
+.vch-polished .vch-drawer-heading{background:#151e31}
+.vch-breadcrumb{display:flex;flex-wrap:wrap;gap:6px 9px;align-items:center;margin:14px auto 0;width:calc(100% - 32px);max-width:1200px;min-width:0;color:var(--vch-muted);font-size:13px;line-height:1.4}
+.vch-breadcrumb a{color:#a8fff0;text-decoration:underline;text-underline-offset:3px}
+.vch-crumb-separator{color:#99a4bc}.vch-crumb-current{color:#fff5e9;font-weight:700;overflow-wrap:anywhere}
+.vch-polished .guide-hero:not(.atlas-page-title),.vch-polished .page-lead-inner{background:radial-gradient(ellipse at 90% 0,#ff86bb18,transparent 58%),linear-gradient(115deg,#25213b,#153747);border-color:#8397b55c}
+.vch-polished .hub-section-head h2,.vch-polished .field-section-head h2{letter-spacing:0}
+.vch-polished #hub-intro:has(.vch-player-dash){background:linear-gradient(145deg,#24203b,#142b39);border-color:#8397b560}
+.vch-polished #hub-intro .hub-section-head{margin-bottom:18px}
+.vch-polished .vch-dash-top{background:linear-gradient(115deg,#2d2540,#193845);border-color:#8397b55c;padding:clamp(14px,2vw,22px)}
+.vch-polished .vch-dash-action{background:linear-gradient(105deg,#78f0df,#b3ffe9);box-shadow:0 5px 16px #091c2655}
+.vch-polished .vch-dash-stats>a{border-top:2px solid #78e8dd;background:linear-gradient(155deg,#1e2c42,#141d30)}
+.vch-polished .vch-dash-stats>a:nth-child(3){border-top-color:#ff9ec8}
+.vch-polished .vch-dash-stats strong{font-variant-numeric:tabular-nums}
+.vch-polished .vch-dash-columns>div{background:#141e31;border-color:var(--vch-border)}
+.vch-polished .vch-dash-columns h3{font-size:17px;line-height:1.3}
+.vch-polished .vch-dash-list :is(.vch-dash-item,.vch-dash-activity){background:#202d42;border-color:#8192ae35}
+.vch-polished .vch-dash-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:8px}
+.vch-polished .vch-dash-links>*{min-width:0}
+.vch-polished .hub-tool-group{margin-top:24px}
+.vch-polished .hub-tool-group h3{font-size:20px;font-weight:700;color:#fff5e9;margin:0 0 12px}
+.vch-polished .hub-tool-group .hub-explore-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:0}
+.vch-polished .hub-tool-group .hub-explore-grid a{min-height:120px;background:linear-gradient(145deg,#202c43,#162033);border-color:var(--vch-border)}
+.vch-polished .hub-tool-group .hub-explore-grid a:hover{border-color:#70f4e2}
+.vch-polished .hub-tool-group .hub-explore-grid a span{color:#9eece3}
+.vch-polished .atlas-workspace .atlas-control-panel{background:#151e31}
+.vch-polished .atlas-workspace #atlas-stage{border-color:#78e7d480;box-shadow:0 8px 24px #05091135}
+@media(min-width:1280px){
+ .vch-polished .vch-workspace-layout:not(.vch-workspace-map){grid-template-columns:224px minmax(0,1fr);gap:20px}
+ .vch-polished .vch-breadcrumb{width:100%}
+}
+@media(max-width:650px){
+ .vch-polished .vch-dash-top{padding:14px}
+ .vch-polished .vch-dash-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vch-polished .hub-tool-group .hub-explore-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .vch-polished .hub-tool-group .hub-explore-grid a{padding:12px;min-height:0}
+ .vch-polished .hub-tool-group .hub-explore-grid a strong{font-size:17px;line-height:1.25}
+ .vch-polished .hub-tool-group .hub-explore-grid a small{font-size:13px}
+ .vch-polished .vch-breadcrumb{font-size:12px;margin-top:10px}
+}

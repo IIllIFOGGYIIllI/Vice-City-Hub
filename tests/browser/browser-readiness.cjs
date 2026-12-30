@@ -186,6 +186,23 @@ async function main(){
     });assert.deepEqual(result,{before:1,same:1,different:2,merged:1,after:1});
    }finally{await ctx.close();}
   });
+  await runCase('Searchable workspace navigation and home tool groups',async()=>{
+   const ctx=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});
+   try{
+    const page=await ctx.newPage();await page.route('**/assets/cloud-config.json',r=>r.fulfill({json:{enabled:false}}));await page.goto(BASE+'index.html');
+    const side=page.locator('.vch-workspace-sidebar'),filter=side.locator('.vch-nav-search');
+    await filter.fill('garage tracker');await side.getByRole('link',{name:'Garage Tracker',exact:true}).waitFor({state:'visible'});
+    assert.equal(await side.getByText('Play Session',{exact:true}).isVisible(),false);
+    await filter.fill('zz-no-matching-page');assert.equal(await side.locator('.vch-nav-search-status').textContent(),'No Matching Pages');
+    await filter.fill('');assert.equal(await side.getByRole('link',{name:'Play Session',exact:true}).isVisible(),true);
+    assert.equal(await page.locator('.hub-tool-group').count(),3);
+    await page.goto(BASE+'guide-garages.html');await page.locator('.vch-breadcrumb').waitFor();assert.equal(await page.locator('.vch-breadcrumb [aria-current=page]').textContent(),'Garage Tracker');
+    await page.setViewportSize({width:375,height:812});await page.locator('.vch-nav-open').click();
+    const drawer=page.locator('.vch-navigation-drawer');await drawer.locator('.vch-nav-search').fill('trophy checklist');
+    await drawer.getByRole('link',{name:'Trophy Checklist',exact:true}).click();await page.waitForURL('**/guide-all-trophies.html');
+    await page.goto(BASE+'guide-collectible-map.html');await page.locator('.vch-nav-open').waitFor();assert.equal(await page.locator('.vch-breadcrumb').count(),0);
+   }finally{await ctx.close();}
+  });
   await runCase('Workspace sidebar and dedicated progression pages',async()=>{
    for(const width of [375,1366,1920]){
     const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});
