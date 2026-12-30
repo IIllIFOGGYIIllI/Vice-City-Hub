@@ -488,6 +488,15 @@ async function main(){
     await page.evaluate(()=>{const key='vch-location-review-reports-v1',r=JSON.parse(localStorage.getItem(key));r['check-b']={key:'check-b',name:'Other Package',category:'hidden-packages',coordinates:[100,200],kind:'missing',note:'Synced from other device',evidence:'',reportedAt:'2026-12-30T12:00:00Z'};localStorage.setItem(key,JSON.stringify(r));window.dispatchEvent(new StorageEvent('storage',{key,newValue:JSON.stringify(r)}));});await page.waitForFunction(()=>document.getElementById('verification-page').textContent.includes('2 Records'));assert.match(await page.locator('#verification-results').textContent(),/Other Package/);
    }finally{await ctx.close();}
   });
+  await runCase('Navigation clues preserve source wording and exclude disputed alternate locations',async()=>{
+   const ctx=await browser.newContext({viewport:{width:375,height:850},serviceWorkers:'block'});
+   try{
+    const page=await ctx.newPage(),items=[{key:'clue-test',name:'Test Card',category:'card',categoryName:'Trading Cards',group:'Collectibles',x:10,y:20,source:'fixture',verification:'game_files',note:'Climb the ladder to the roof. Scuba gear is not required. Inside the blue container.',comparison:{id:'disputed',x:110,y:20,distance:100,matchMethod:'Name',description:'Underwater beside a sunken car.'}},{key:'uncertain-clue',name:'Uncertain Pickup',category:'card',categoryName:'Trading Cards',group:'Collectibles',x:50,y:20,source:'fixture',verification:'game_files',comparison:{id:'other',x:150,y:20,distance:100,matchMethod:'Name',description:'On the roof.'}}];
+    await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,importedAt:'test',items}}));await page.route('**/tiles/game/manifest.json*',r=>r.fulfill({status:503,body:'offline'}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());
+    await page.goto(BASE+'guide-collectible-map.html?pin=clue-test');const clues=page.locator('.atlas-guidance-excerpts');await clues.waitFor({state:'visible'});assert.match(await clues.textContent(),/Vertical position/);assert.match(await clues.textContent(),/Access \/ approach/);assert.match(await clues.textContent(),/Scuba gear is not required/);assert.match(await clues.textContent(),/Exact hiding spot/);assert.doesNotMatch(await clues.textContent(),/sunken car/);assert.match(await page.locator('#atlas-location-guide').textContent(),/Disputed source notes/);
+    await page.goto(BASE+'guide-collectible-map.html?pin=uncertain-clue');await page.locator('#atlas-location-guide').waitFor({state:'visible'});assert.equal(await page.locator('.atlas-guidance-excerpts').count(),0);assert.doesNotMatch(await page.locator('#atlas-quick-guide').textContent(),/On the roof/);
+   }finally{await ctx.close();}
+  });
   await runCase('Map pin accuracy and coordinate correction details',async()=>{
    const ctx=await browser.newContext({viewport:{width:1366,height:850},serviceWorkers:'block'});
    try{

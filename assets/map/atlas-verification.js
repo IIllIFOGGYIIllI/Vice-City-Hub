@@ -8,11 +8,29 @@ const read=()=>{try{const r=JSON.parse(localStorage.getItem(KEY)||'{}');return r
 const reportLabels={found:'Found at Listed Position',missing:'Not Found / Missing',incorrect:'Incorrect Position',access:'Access Details',duplicate:'Possible Duplicate'};
 const currentReport=(pin,reports)=>{const r=reports?.[pin.key];return r&&Object.hasOwn(reportLabels,r.kind)&&Array.isArray(r.coordinates)&&r.coordinates[0]===pin.x&&r.coordinates[1]===pin.y?r:null;};
 const identityLabels={claimed:'Same-name candidate already matched elsewhere',ambiguous:'Several similar nearby pins',near_named:'Nearby same-name candidate',near_only:'Nearby records with no matching name',distant_name:'Same name at a different location',legacy:'Legacy source report',reviewed_alias:'Reviewed operation alias',unmatched:'No corresponding primary record'};
+// Index source excerpts, not inferred requirements. A sentence mentioning a tool
+// or floor remains verbatim so optional items and negative conditions stay clear.
+const guidePatterns=[
+ ['Vertical position',/\b(?:roof(?:top)?s?|balcon(?:y|ies)|(?:ground|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|top|upper|lower|\d+(?:st|nd|rd|th))[- ]floor|upstairs|downstairs|upper deck|lower deck|top deck|basement|above the cockpit)\b/i],
+ ['Water / underground',/\b(?:underwater|half[- ]submerged|submerged|seabed|sunken|under the water|under the boat|under the ship|div(?:e|ing) (?:down|route|into|under|past)|cave(?:s)?|tunnel(?:s)?|ravine)\b/i],
+ ['Access / approach',/\b(?:entrance|enter(?:ing)? (?:from|through|via|the building)|access (?:from|via|through)|ladder(?:s)?|stair(?:s|case|way)?|climb|drop down|take the lift|elevator|break in|jump (?:onto|over)|reach (?:the|it) by|swim (?:to|through)|follow the (?:path|route|road))\b/i],
+ ['Equipment / interaction',/\b(?:cut[- ]off tool|lockpick(?:ing)?|scuba (?:gear|diving)|diving gear|bolt cutters?|crowbar|WAiNK|grappling hook|metal detector|open (?:it|the container) with|(?:requires?|need(?:s|ed)?) (?:a |the )?(?:boat|helicopter|key|tool|mask))\b/i],
+ ['Timing / availability',/\b(?:chapter\s*\d+|after (?:completing|finishing|unlocking)|before (?:completing|starting)|only (?:at night|during the day|available|open|accessible|with)|between \d{1,2}[:.]\d{2}|at night|during daylight|daytime only|night[- ]time only|ultimate edition|deluxe edition|mission (?:required|complete|completion))\b/i],
+ ['Exact hiding spot',/\b(?:inside (?:the|a|an)|beneath|underneath|behind (?:the|a|an)|next to|beside|between (?:the|two)|on top of|in (?:the|a) (?:corner|container|crate|box|locker|cabinet|drawer|toilet)|back (?:left|right) corner|far end)\b/i]
+];
+const guidanceExcerpts=r=>{
+ const sources=[{text:r.questNote,label:'Quest notes'},{text:r.note,label:r.communityCandidate?'Community report':'Primary source'},{text:r.siteGuide?.itemNote,label:'Site item guidance'},{text:r.siteGuide?.access,label:'Site access guidance'}];
+ const refs=[...(Array.isArray(r.sourceComparisons)?r.sourceComparisons:[]),r.comparison].filter(Boolean);
+ for(const c of refs)if(Number.isFinite(c.distance)&&c.distance>=0&&c.distance<=35&&['Name','Reviewed Alias'].includes(c.matchMethod))sources.push({text:c.description,label:'Matched source · '+c.distance+' m offset'});
+ const groups=new Map();
+ for(const source of sources){if(typeof source.text!=='string'||!source.text.trim())continue;for(const raw of source.text.split(/(?<=[.!?])\s+(?=[A-Z0-9])|\n+/)){const value=raw.trim();if(!value)continue;for(const [label,pattern] of guidePatterns){if(!pattern.test(value))continue;const list=groups.get(label)||[];if(list.length<3&&!list.some(v=>v.text.toLowerCase()===value.toLowerCase()))list.push({text:value,source:source.label});groups.set(label,list);}}}
+ return guidePatterns.flatMap(([label])=>groups.has(label)?[{label,excerpts:groups.get(label)}]:[]);
+};
 const identityKind=r=>r.identityReview?.kind||'';
 const duplicateCandidate=r=>['claimed','ambiguous','near_named','reviewed_alias'].includes(identityKind(r));
 const matches=(pin,mode,reports)=>{const local=currentReport(pin,reports);switch(mode){case 'duplicate_review':return duplicateCandidate(pin);case 'disputed':return ['conflicting','reported_incorrect'].includes(status(pin));case 'supported':return ['confirmed','cross_referenced'].includes(status(pin));case 'unchecked':return !local;case 'my_checks':return !!local;case 'my_missing':return !!local&&['missing','incorrect','duplicate'].includes(local.kind);default:return true;}};
 const save=(pin,report)=>{if(!Object.hasOwn(reportLabels,report.kind)||typeof report.note!=='string'||!report.note.trim()||report.note.length>2000||typeof report.evidence!=='string'||report.evidence.length>1000)throw Error('Invalid evidence report');const r=read();r[pin.key]={key:pin.key,name:pin.name,category:pin.category,coordinates:[pin.x,pin.y],reportedAt:new Date().toISOString(),kind:report.kind,note:report.note,evidence:report.evidence};localStorage.setItem(KEY,JSON.stringify(r));window.dispatchEvent(new Event('vch:evidence-saved'));return r[pin.key];};
-window.VCHAtlasVerification=Object.freeze({status,labels,read,save,reportLabels,currentReport,matches,identityLabels,duplicateCandidate});
+window.VCHAtlasVerification=Object.freeze({status,labels,read,save,reportLabels,currentReport,matches,identityLabels,duplicateCandidate,guidanceExcerpts});
 const root=document.getElementById('verification-dashboard');if(!root)return;
 const $=id=>document.getElementById(id),make=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
 const fmt=n=>Number(n).toLocaleString('en-AU'),order=['confirmed','cross_referenced','conflicting','needs_verification','reported_incorrect'];

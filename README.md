@@ -5,7 +5,7 @@
 [Open Vice City Hub](https://iillifoggyiilli.github.io/Vice-City-Hub/) · [Interactive Map](https://iillifoggyiilli.github.io/Vice-City-Hub/guide-collectible-map.html) · [Report an Issue](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/issues/new)
 
 ![Development Preview](https://img.shields.io/badge/status-development%20preview-ff1493)
-![Version](https://img.shields.io/badge/version-0.2.1-00ced1)
+![Version](https://img.shields.io/badge/version-0.2.2-00ced1)
 ![License](https://img.shields.io/badge/license-MIT-informational)
 [![Verify Vice City Hub](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml/badge.svg)](https://github.com/IIllIFOGGYIIllI/Vice-City-Hub/actions/workflows/quality-check.yml)
 
@@ -52,7 +52,7 @@ Install from the App Settings page in a supported browser. On iPhone or iPad, us
 
 ## Development status
 
-Current public version: **v0.2.1 — Development Preview**
+Current public version: **v0.2.2 — Development Preview**
 
 - v0.1.x — core reliability, accuracy and bug fixes.
 - v0.2.x onward — incremental functionality and refinement.
@@ -61,7 +61,11 @@ Current public version: **v0.2.1 — Development Preview**
 
 Historical version numbers predate the development reset; they are not stable-release milestones. [Archived development history](docs/archive/legacy-development-history.md) is retained for reference.
 
-### Latest development changes — v0.2.1
+### Latest development changes — v0.2.2
+
+- Structured source excerpts for elevation, water/underground, access, equipment, timing and exact hiding spots. Original wording and source provenance retained; disputed locations excluded from quick clues. Current private observations displayed separately. No invented directions or changes to coordinates.
+
+### Previous development changes — v0.2.1
 
 - Explain unresolved secondary-record identity evidence and separate probable duplicate candidates from mere proximity, distant names, legacy and unmatched records. Candidate links and filters aid review; no automatic merges, coordinate changes or progress migration. Disputed source notes are explicitly labelled.
 
