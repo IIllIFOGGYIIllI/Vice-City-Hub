@@ -299,6 +299,17 @@ async function main(){
     await assertReadable(page,'session panel');
    }finally{await ctx.close();}
   });
+  await runCase('Completion coverage counts distinct eligible identities and preserves optional marks',async()=>{
+   const ctx=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});
+   try{
+    const page=await ctx.newPage(),base={category:'waink-scans',categoryName:'WAiNK scans',group:'Collectibles',source:'fixture',verification:'game_files',x:10,y:20},items=[{...base,key:'a',name:'First'},{...base,key:'duplicate',name:'First copy'},{...base,key:'b',name:'Second',x:30},{...base,key:'extra',name:'Community',category:'community-waink-scans',comparisonCategory:'waink-scans',communityCandidate:true,x:50},{...base,key:'bonus',name:'Bonus',edition:'Ultimate Edition',x:60},{...base,key:'optional',name:'Optional',optional:true,x:70},{...base,key:'card-extra',name:'Unknown Card',category:'cards-bywrestling',communityCandidate:true,x:80}];
+    await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,items}}));
+    await page.goto(BASE+'guide-collection-sets.html');await page.locator('#collection-coverage table').first().waitFor({state:'visible'});
+    const result=await page.evaluate(()=>{const a=window.VCHMapProgress;for(const id of ['a','duplicate','extra','bonus','optional','card-extra'])a.mark(id,true);return {coverage:a.coverage('waink-scans'),count:a.count('waink'),manual:a.effective('r15',25,100),marks:a.read(),cards:a.cards().find(s=>s.id==='cards-bywrestling').mapped};});
+    assert.deepEqual(result.coverage,{mapped:2,found:1,pins:3,additional:1,excluded:2});assert.equal(result.count,1);assert.equal(result.manual,25);assert.equal(result.marks.extra,true);assert.equal(result.marks.bonus,true);assert.equal(result.cards,0);
+    const row=page.locator('#collection-coverage tr').filter({has:page.getByRole('link',{name:'WAiNK Scans',exact:true})});assert.deepEqual(await row.locator('td').allTextContents(),['WAiNK Scans','2','1','1','108','100','106 below listed total · 1 alternate/overlapping pins · 2 excluded records']);
+   }finally{await ctx.close();}
+  });
   await runCase('Card identity aliases, complete sets and coverage',async()=>{
    const ctx=await browser.newContext({viewport:{width:1366,height:850},serviceWorkers:'block'});
    try{
