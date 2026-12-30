@@ -399,6 +399,18 @@ async function main(){
     await page.locator('#atlas-filter-settings').evaluate(e=>e.open=true);await page.locator('#atlas-style').selectOption('day');await page.waitForFunction(()=>document.getElementById('atlas-style').value==='day');
    }finally{await ctx.close();}
   });
+  await runCase('Area exploration separates primary collectibles, reports and unassigned pins',async()=>{
+   const ctx=await browser.newContext({viewport:{width:375,height:850},serviceWorkers:'block'});
+   try{
+    const page=await ctx.newPage(),base={category:'card',categoryName:'Cards',group:'Collectibles',x:10,y:20,source:'fixture',verification:'game_files'},items=[{...base,key:'isle-a',name:'Found Card',area:'Test Island'},{...base,key:'isle-b',name:'Remaining Card',siteGuide:{area:'Test Island'},x:30},{...base,key:'isle-c',name:'Extra Card',area:'Test Island',communityCandidate:true,x:40},{...base,key:'unknown-a',name:'Unnamed Area Card',x:50},{...base,key:'reference-a',name:'Reference Only',category:'landmark-real',categoryName:'Real-life places',group:'Landmarks',area:'Test Island',x:60}];
+    await page.addInitScript(()=>{if(!sessionStorage.getItem('region-seed')){sessionStorage.setItem('region-seed','1');localStorage.setItem('vc-leonida-atlas-found-v1',JSON.stringify({'isle-a':true}));}});
+    await page.route('**/data/atlas/places.json',r=>r.fulfill({json:{schema:1,importedAt:'test',items}}));await page.route('**/assets/cloud-config.json',r=>r.fulfill({json:{enabled:false}}));await page.route('**/tiles/game/manifest.json*',r=>r.fulfill({status:503,body:'offline'}));await page.route('https://raw.githubusercontent.com/rolux/gtadb.org/**',r=>r.abort());
+    await page.goto(BASE+'guide-collectible-map.html?area=Test%20Island');await page.locator('#atlas-region-panel').waitFor({state:'attached'});await page.locator('#atlas-control-panel').evaluate(e=>e.open=true);await page.locator('#atlas-region-panel').evaluate(e=>e.open=true);
+    const stats=page.locator('#atlas-region-stats');assert.match(await stats.textContent(),/Primary collectible pins1 \/ 2/);assert.match(await stats.textContent(),/Additional community reports marked0 \/ 1/);assert.match(await stats.textContent(),/Primary collectibles remaining1/);
+    await page.getByRole('button',{name:'Remaining Collectibles',exact:true}).click();assert.match(await page.locator('#atlas-filter-summary').textContent(),/1 Locations/);assert.equal(await page.evaluate(()=>window.VCHMapProgress.read()['isle-a']),true);
+    await page.locator('#atlas-region-picker').selectOption('__vch_unassigned__');assert.match(await stats.textContent(),/Primary collectible pins0 \/ 1/);assert.match(await page.locator('#atlas-filter-summary').textContent(),/1 Locations/);
+   }finally{await ctx.close();}
+  });
   await runCase('Atlas grouped layers, explicit hide all, region and saved presets',async()=>{
    const ctx=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});
    try{const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
