@@ -528,7 +528,7 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn('GrandFireworks',cinema)
         self.assertIn('assets/cinematic-launch.js?v=3.7.1',home)
         for page in self.pages.values():
-            self.assertIn('assets/site-pages.js?v=4.6.0',page)
+            self.assertIn('assets/site-pages.js?v=4.7.0',page)
 
     def test_obs_browser_scene_isolation_and_release_contract(self):
         scenes=('starting','countdown','ending')
